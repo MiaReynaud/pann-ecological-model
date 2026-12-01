@@ -155,7 +155,7 @@ PannModel >> applyStatesFromMatrix: aMatrix [
 { #category : 'probes ' }
 PannModel >> averageDailyEarningsOfCurrentTimeStepProbe [
 
-    <probeNamed: 'Evolution of average daily earnings' color: '0000FF'>
+   <probeNamed: 'Evolution of average daily earnings' color: '0000FF'>
 
     | result |
 

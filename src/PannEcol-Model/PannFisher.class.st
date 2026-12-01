@@ -77,10 +77,27 @@ PannFisher class >> numberOfFishingHoursPerDay: anObject [
 PannFisher >> aspectDefault: look [ 
 	<aspect>
 	super aspectDefault: look.
+	
 	look 
 		color: (CMColor fromHexString: 'FF9D00');
 		shape: #triangle;
 		size: 0.5
+]
+
+{ #category : 'pov' }
+PannFisher >> aspectImage: look [ 
+	<aspect>
+	| image |
+	super aspectDefault: look.
+		
+	image := (numberOfBasketsFishedPerHour > 0.7
+			ifTrue: [ (CMImage named: 'full_hands') tint: (CMColor green alpha: 0.3) ]
+			ifFalse: [  (CMImage named: 'empty_hands') tint: (CMColor red alpha: 0.3) ]).
+		
+	look
+		image: image;
+		shape: #square;
+		size: 0.9
 ]
 
 { #category : 'charts' }
@@ -287,9 +304,11 @@ PannFisher >> initialize [
 
 	super initialize.
 	fishedAreaPerHour := 56. "m²/h"
+	numberOfBasketsFishedPerHour := 0.
 	numberOfExtractedShellfishToday := 0.
 	earningsHistory := OrderedCollection new.
 	basketsHistory := OrderedCollection new.
+	
 ]
 
 { #category : 'time    ' }
