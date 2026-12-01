@@ -596,8 +596,6 @@ PannModel >> initGameGrid [
 	dayCounter  := 0.
 	
 	"managment init"
-	seedingPending := false.
-	seedingActive := false.
 	seedingExecutionDay := -1.
 	
 	"create grid"
@@ -832,6 +830,7 @@ PannModel >> initialize [
 
 	super initialize. 
 	
+	seedingPending := false.
 	seedingActive := false.
 	totalEarnings := 0.
 	todayTotalEarnings := 0.
@@ -995,7 +994,7 @@ PannModel >> saveCellDataToCsv [
 
 { #category : 'management - seeding' }
 PannModel >> seedingActive [
-
+	
 	^ seedingActive
 ]
 

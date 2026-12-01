@@ -16,7 +16,10 @@ Class {
 		'minShellfishSize',
 		'maxShellfishSize',
 		'numberOfFishingDayPerMbissa',
-		'fishingHoursPerDay'
+		'fishingHoursPerDay',
+		'probabilityOfMangroveProfile',
+		'probabilityOfVillageProfile',
+		'probabilityOfAdaptativeProfile'
 	],
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
@@ -72,6 +75,42 @@ PannFisher class >> numberOfFishingHoursPerDay [
 PannFisher class >> numberOfFishingHoursPerDay: anObject [
 
 	fishingHoursPerDay := anObject
+]
+
+{ #category : 'accessing' }
+PannFisher class >> probabilityOfAdaptativeProfile [
+	<parameterFloatMin: 0 max: 1 default: 0.734>
+	^ probabilityOfAdaptativeProfile
+]
+
+{ #category : 'accessing' }
+PannFisher class >> probabilityOfAdaptativeProfile: anObject [
+
+	probabilityOfAdaptativeProfile := anObject
+]
+
+{ #category : 'accessing' }
+PannFisher class >> probabilityOfMangroveProfile [
+	<parameterFloatMin: 0 max: 1 default: 0.1037>
+	^ probabilityOfMangroveProfile
+]
+
+{ #category : 'accessing' }
+PannFisher class >> probabilityOfMangroveProfile: anObject [
+
+	probabilityOfMangroveProfile := anObject
+]
+
+{ #category : 'accessing' }
+PannFisher class >> probabilityOfVillageProfile [
+	<parameterFloatMin: 0 max: 1 default: 0.1623>
+	^ probabilityOfVillageProfile
+]
+
+{ #category : 'accessing' }
+PannFisher class >> probabilityOfVillageProfile: anObject [
+
+	probabilityOfVillageProfile := anObject
 ]
 
 { #category : 'pov' }
@@ -327,16 +366,36 @@ PannFisher >> initialize [
 { #category : 'initialization' }
 PannFisher >> initializeProfile [
 
-	| profileClasses index |
+	| rand cumulativeP1 cumulativeP2 cumulativeP3 |
 	
-	"Get all the available profile classes"
-	profileClasses := PannFisherProfile allSubclasses.
+	"Pick a random number between 0 and 1"
+	rand := self random.
 	
-	"Choose the random number of a profile class"
-	index := self randomIntegerBetween: 1 and: profileClasses size.
+	"---------------------"
+	cumulativeP1 := self class probabilityOfVillageProfile.
 	
-	"Assign the selected profile to this fisher. profileClass is a class but we want to create a profile object. So we call new"
-	profile := (profileClasses at: index) new
+	rand < cumulativeP1 ifTrue: [ 
+		profile := PannFisherVillageProfile new.
+		
+		"exit from this method"
+		^ self ].
+	
+	"---------------------"
+	cumulativeP2 := cumulativeP1 + self class probabilityOfMangroveProfile.
+	
+	rand < cumulativeP2 ifTrue: [ 
+		profile := PannFisherMangroveProfile new.
+		^ self ].
+	
+	"---------------------"
+	cumulativeP3 := cumulativeP2 + self class probabilityOfAdaptativeProfile.
+	
+	rand < cumulativeP3 ifTrue: [ 
+		profile := PannFisherAdaptativeProfile new.
+		^ self ].
+	
+	"---------------------"
+	profile := PannFisherAbusiveRandomProfile new
 ]
 
 { #category : 'time    ' }
