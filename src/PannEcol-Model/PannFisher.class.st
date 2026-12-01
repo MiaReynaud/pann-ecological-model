@@ -9,7 +9,8 @@ Class {
 		'driedFleshOfExtractedShellfishToday',
 		'earningsHistory',
 		'numberOfBasketsFishedPerHour',
-		'basketsHistory'
+		'basketsHistory',
+		'profile'
 	],
 	#classInstVars : [
 		'minShellfishSize',
@@ -98,6 +99,17 @@ PannFisher >> aspectImage: look [
 		image: image;
 		shape: #square;
 		size: 0.9
+]
+
+{ #category : 'pov' }
+PannFisher >> aspectProfile: look [ 
+	<aspect>
+	self aspectDefault: look.
+	
+	look 
+		color: profile color;
+		borderThickness: 0.02;
+		borderColor: CMColor gray
 ]
 
 { #category : 'charts' }
@@ -308,7 +320,23 @@ PannFisher >> initialize [
 	numberOfExtractedShellfishToday := 0.
 	earningsHistory := OrderedCollection new.
 	basketsHistory := OrderedCollection new.
+	self initializeProfile 
 	
+]
+
+{ #category : 'initialization' }
+PannFisher >> initializeProfile [
+
+	| profileClasses index |
+	
+	"Get all the available profile classes"
+	profileClasses := PannFisherProfile allSubclasses.
+	
+	"Choose the random number of a profile class"
+	index := self randomIntegerBetween: 1 and: profileClasses size.
+	
+	"Assign the selected profile to this fisher. profileClass is a class but we want to create a profile object. So we call new"
+	profile := (profileClasses at: index) new
 ]
 
 { #category : 'time    ' }
@@ -370,7 +398,12 @@ PannFisher >> recordEarnings [
 { #category : 'decisions' }
 PannFisher >> shouldFish [
 	<playableAction>
-	^ self isFishingPeriod and: [ self isMbissa ]
+	
+	self isFishingPeriod ifFalse: [ ^ false ].
+	self isMbissa ifFalse: [ ^ false ].
+	
+	"Generate a random number between 0 and 1, then compare it to my probability of fishing which is defined by my profile"
+	^ self random < profile probabilityOfFishing 
 ]
 
 { #category : 'charts' }
