@@ -1,18 +1,18 @@
 Class {
-	#name : 'PannFisherAbusiveRandomProfile',
+	#name : 'PannFisherRandomProfile',
 	#superclass : 'PannFisherProfile',
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
 }
 
 { #category : 'accessing' }
-PannFisherAbusiveRandomProfile >> color [
+PannFisherRandomProfile >> color [
 
 	^ CMColor red
 ]
 
 { #category : 'accessing' }
-PannFisherAbusiveRandomProfile >> probabilityOfFishing [ 
+PannFisherRandomProfile >> probabilityOfFishing [ 
 
 	^ 1
 ]

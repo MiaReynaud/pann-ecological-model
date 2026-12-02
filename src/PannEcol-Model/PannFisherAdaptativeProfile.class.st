@@ -12,6 +12,24 @@ PannFisherAdaptativeProfile >> color [
 ]
 
 { #category : 'as yet unclassified' }
+PannFisherAdaptativeProfile >> probabilityOfChoosingMudflat1 [
+
+	^ 0.61
+]
+
+{ #category : 'as yet unclassified' }
+PannFisherAdaptativeProfile >> probabilityOfChoosingMudflat2 [
+
+	^ 0.30
+]
+
+{ #category : 'as yet unclassified' }
+PannFisherAdaptativeProfile >> probabilityOfChoosingMudflat3 [
+
+	^ 0.09
+]
+
+{ #category : 'as yet unclassified' }
 PannFisherAdaptativeProfile >> probabilityOfFishing [
 
 	^ 0.727

@@ -17,8 +17,8 @@ Class {
 		'maxShellfishSize',
 		'numberOfFishingDayPerMbissa',
 		'fishingHoursPerDay',
-		'probabilityOfMangroveProfile',
-		'probabilityOfVillageProfile',
+		'probabilityOfMangroveMudflatProfile',
+		'probabilityOfVillageMudflatProfile',
 		'probabilityOfAdaptativeProfile'
 	],
 	#category : 'PannEcol-Model',
@@ -90,27 +90,27 @@ PannFisher class >> probabilityOfAdaptativeProfile: anObject [
 ]
 
 { #category : 'accessing' }
-PannFisher class >> probabilityOfMangroveProfile [
+PannFisher class >> probabilityOfMangroveMudflatProfile [
 	<parameterFloatMin: 0 max: 1 default: 0.1037>
-	^ probabilityOfMangroveProfile
+	^ probabilityOfMangroveMudflatProfile
 ]
 
 { #category : 'accessing' }
-PannFisher class >> probabilityOfMangroveProfile: anObject [
+PannFisher class >> probabilityOfMangroveMudflatProfile: anObject [
 
-	probabilityOfMangroveProfile := anObject
+	probabilityOfMangroveMudflatProfile := anObject
 ]
 
 { #category : 'accessing' }
-PannFisher class >> probabilityOfVillageProfile [
+PannFisher class >> probabilityOfVillageMudflatProfile [
 	<parameterFloatMin: 0 max: 1 default: 0.1623>
-	^ probabilityOfVillageProfile
+	^ probabilityOfVillageMudflatProfile
 ]
 
 { #category : 'accessing' }
-PannFisher class >> probabilityOfVillageProfile: anObject [
+PannFisher class >> probabilityOfVillageMudflatProfile: anObject [
 
-	probabilityOfVillageProfile := anObject
+	probabilityOfVillageMudflatProfile := anObject
 ]
 
 { #category : 'pov' }
@@ -191,7 +191,7 @@ PannFisher >> buildChartBoxPlotX: xCollection y: yCollection [
 	^ chart
 ]
 
-{ #category : 'decisions' }
+{ #category : 'fishing activity - fishing' }
 PannFisher >> chooseSareToFishOn [
     <playableAction>
     | openSares |
@@ -312,13 +312,11 @@ PannFisher >> freshBiomassOfExtractedShellfishToday [
 
 { #category : 'fishing activity - fishing' }
 PannFisher >> goToFishingSpot [
-	"The fisher goes to an available fishing spot"
-	"Need to code : The fisher go to the fishing spot where she think she will earn the most"
-
 	<action>
 	
 	 | openSare fishingSpot |
 
+	"If there is a seeding action planed this day, the fisher goes to the seeding mudflat"
     self cormasModel seedingActive ifTrue: [
         openSare := self cormasModel
             seedingSareForId:
@@ -337,8 +335,10 @@ PannFisher >> goToFishingSpot [
         ^ self
     ].
 
+	"The fisher chooses the mudflat to fish on according to it's profile"
     openSare := self chooseSareToFishOn.
 
+	"If all the mudfalts are closed, the fisher works in the village"
     openSare ifNil: [
         self workInVillage.
         ^ self
@@ -363,7 +363,7 @@ PannFisher >> initialize [
 	
 ]
 
-{ #category : 'initialization' }
+{ #category : 'profile' }
 PannFisher >> initializeProfile [
 
 	| rand cumulativeP1 cumulativeP2 cumulativeP3 |
@@ -372,19 +372,19 @@ PannFisher >> initializeProfile [
 	rand := self random.
 	
 	"---------------------"
-	cumulativeP1 := self class probabilityOfVillageProfile.
+	cumulativeP1 := self class probabilityOfVillageMudflatProfile.
 	
 	rand < cumulativeP1 ifTrue: [ 
-		profile := PannFisherVillageProfile new.
+		profile := PannFisherVillageMudflatProfile new.
 		
 		"exit from this method"
 		^ self ].
 	
 	"---------------------"
-	cumulativeP2 := cumulativeP1 + self class probabilityOfMangroveProfile.
+	cumulativeP2 := cumulativeP1 + self class probabilityOfMangroveMudflatProfile.
 	
 	rand < cumulativeP2 ifTrue: [ 
-		profile := PannFisherMangroveProfile new.
+		profile := PannFisherMangroveMudflatProfile new.
 		^ self ].
 	
 	"---------------------"
@@ -395,7 +395,7 @@ PannFisher >> initializeProfile [
 		^ self ].
 	
 	"---------------------"
-	profile := PannFisherAbusiveRandomProfile new
+	profile := PannFisherRandomProfile new
 ]
 
 { #category : 'time    ' }
@@ -437,7 +437,7 @@ PannFisher >> numberOfExtractedShellfishToday [
 	^ numberOfExtractedShellfishToday
 ]
 
-{ #category : 'fishing acticity - update indicators' }
+{ #category : 'fishing activity - update indicators' }
 PannFisher >> recordBaskets [
     | time |
 
@@ -511,13 +511,13 @@ PannFisher >> step [
     self recordBaskets.
 ]
 
-{ #category : 'fishing acticity - update indicators' }
+{ #category : 'fishing activity - update indicators' }
 PannFisher >> updateFishingIndicators [
 
     self updateNumberOfBasketsFishedPerHour.
 ]
 
-{ #category : 'fishing acticity - update indicators' }
+{ #category : 'fishing activity - update indicators' }
 PannFisher >> updateNumberOfBasketsFishedPerHour [
 
 	| weightOfShellfishForOneBasket |
