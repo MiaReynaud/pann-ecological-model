@@ -196,15 +196,13 @@ PannFisher >> chooseSareToFishOn [
     <playableAction>
     | openSares |
 
-    openSares := cormasModel sares
-        select: [ :sare |
-            (sare isClosed not)
-                and: [ sare plots notEmpty ]
-        ].
+    openSares := cormasModel sares select: [ :sare |
+        sare isClosed not and: [ sare plots notEmpty ]
+    ].
 
     openSares ifEmpty: [ ^ nil ].
 
-    ^ self selectRandomlyFrom: openSares
+    ^ self selectWeightedSare: openSares
 ]
 
 { #category : 'accessing' }
@@ -437,6 +435,24 @@ PannFisher >> numberOfExtractedShellfishToday [
 	^ numberOfExtractedShellfishToday
 ]
 
+{ #category : 'fishing activity - fishing' }
+PannFisher >> probabilityOfChoosing: aSare [
+
+    aSare id = 1 ifTrue: [
+        ^ profile probabilityOfChoosingMudflat1
+    ].
+
+    aSare id = 2 ifTrue: [
+        ^ profile probabilityOfChoosingMudflat2
+    ].
+
+    aSare id = 3 ifTrue: [
+        ^ profile probabilityOfChoosingMudflat3
+    ].
+
+    ^ 0
+]
+
 { #category : 'fishing activity - update indicators' }
 PannFisher >> recordBaskets [
     | time |
@@ -452,6 +468,30 @@ PannFisher >> recordEarnings [
 
     earningsHistory add:
         (self cormasModel dayCounter -> dailyEarnings).
+]
+
+{ #category : 'fishing activity - fishing' }
+PannFisher >> selectWeightedSare: openSares [
+    | totalProbability randomValue cumulativeProbability |
+
+    totalProbability := openSares
+        sum: [ :sare | self probabilityOfChoosing: sare ].
+
+    totalProbability = 0 ifTrue: [ ^ nil ].
+
+    randomValue := Random new next * totalProbability.
+    cumulativeProbability := 0.
+
+    openSares do: [ :sare |
+        cumulativeProbability := cumulativeProbability
+            + (self probabilityOfChoosing: sare).
+
+        randomValue < cumulativeProbability ifTrue: [
+            ^ sare
+        ].
+    ].
+
+    ^ openSares last
 ]
 
 { #category : 'decisions' }

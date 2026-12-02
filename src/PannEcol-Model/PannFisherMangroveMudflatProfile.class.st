@@ -14,19 +14,19 @@ PannFisherMangroveMudflatProfile >> color [
 { #category : 'as yet unclassified' }
 PannFisherMangroveMudflatProfile >> probabilityOfChoosingMudflat1 [ 
 
-	^ 0.02
+	^ 0.06
 ]
 
 { #category : 'as yet unclassified' }
 PannFisherMangroveMudflatProfile >> probabilityOfChoosingMudflat2 [ 
 
-	^ 0.84
+	^ 0.04
 ]
 
 { #category : 'as yet unclassified' }
 PannFisherMangroveMudflatProfile >> probabilityOfChoosingMudflat3 [
 
-	^ 0.14
+	^ 0.90
 ]
 
 { #category : 'as yet unclassified' }

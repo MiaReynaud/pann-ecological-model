@@ -8,25 +8,25 @@ Class {
 { #category : 'accessing' }
 PannFisherVillageMudflatProfile >> color [
 
-	^ CMColor green
+    ^ CMColor fromString: '#8F1437'
 ]
 
 { #category : 'as yet unclassified' }
 PannFisherVillageMudflatProfile >> probabilityOfChoosingMudflat1 [ 
 
-	^ 0.06
+	^ 0.02
 ]
 
 { #category : 'as yet unclassified' }
 PannFisherVillageMudflatProfile >> probabilityOfChoosingMudflat2 [ 
 
-	^ 0.04
+	^ 0.84
 ]
 
 { #category : 'as yet unclassified' }
 PannFisherVillageMudflatProfile >> probabilityOfChoosingMudflat3 [
 
-	^ 0.90
+	^ 0.14
 ]
 
 { #category : 'as yet unclassified' }
