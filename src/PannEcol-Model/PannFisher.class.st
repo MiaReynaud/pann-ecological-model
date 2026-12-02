@@ -114,14 +114,25 @@ PannFisher class >> probabilityOfVillageMudflatProfile: anObject [
 ]
 
 { #category : 'pov' }
-PannFisher >> aspectDefault: look [ 
-	<aspect>
-	super aspectDefault: look.
-	
-	look 
-		color: (CMColor fromHexString: 'FF9D00');
-		shape: #triangle;
-		size: 0.5
+PannFisher >> aspectDefault: look [
+    <aspect>
+    | random image x y |
+
+    super aspectDefault: look.
+
+    random := Random seed: self id.
+
+    x := (random next - 0.5) * 0.4.
+    y := (random next - 0.5) * 0.4.
+
+    image := (CMImage named: 'triangle')
+        size: 0.1;
+        shift: x @ y;
+        yourself.
+
+    look
+        image: image;
+        size: 1.8.
 ]
 
 { #category : 'pov' }
@@ -137,18 +148,58 @@ PannFisher >> aspectImage: look [
 	look
 		image: image;
 		shape: #square;
-		size: 0.9
+		size: 0.4
 ]
 
 { #category : 'pov' }
-PannFisher >> aspectProfile: look [ 
-	<aspect>
-	self aspectDefault: look.
-	
-	look 
-		color: profile color;
-		borderThickness: 0.02;
-		borderColor: CMColor gray
+PannFisher >> aspectImageFisher: look [
+    <aspect>
+    | random image x y |
+
+    super aspectDefault: look.
+
+    random := Random seed: self id.
+
+    x := (random next - 0.5) * 0.4.
+    y := (random next - 0.5) * 0.4.
+
+image := (CMImage named: 'fisher')
+    size: 0.15;
+    shift: x @ y;
+    yourself.
+
+look 
+	image: image;
+	size: 1.8.
+]
+
+{ #category : 'pov' }
+PannFisher >> aspectProfile: look [
+    <aspect>
+    | random image x y border triangle |
+
+    random := Random seed: self id.
+
+    x := (random next - 0.5) * 0.4.
+    y := (random next - 0.5) * 0.4.
+
+    border := (CMImage named: 'triangle')
+        tint: Color black;
+        size: 0.17;
+        shift: x @ y;
+        yourself.
+
+    triangle := (CMImage named: 'triangle')
+        tint: profile color;
+        size: 0.15;
+        shift: x @ y;
+        yourself.
+
+    image := border + triangle.
+
+    look
+        image: image;
+        size: 1.8.
 ]
 
 { #category : 'charts' }

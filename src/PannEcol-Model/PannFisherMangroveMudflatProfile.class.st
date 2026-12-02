@@ -8,7 +8,7 @@ Class {
 { #category : 'accessing' }
 PannFisherMangroveMudflatProfile >> color [
 
-	^ CMColor gold
+	^ CMColor green
 ]
 
 { #category : 'as yet unclassified' }
