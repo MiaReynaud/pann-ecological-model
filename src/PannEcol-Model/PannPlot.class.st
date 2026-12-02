@@ -54,7 +54,7 @@ PannPlot >> aspectDensityOfPopulation: look [
 		image := nil.
 		numberOfShells timesRepeat: [
 			shell := (CMImage named: 'shellfish')
-				 size: 0.08;
+				 size: 0.05;
 				 shift: (random next - 0.5) * 0.8 
 						@ ((random next - 0.5) * 0.8);
 				 yourself.

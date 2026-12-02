@@ -154,7 +154,7 @@ PannFisher >> aspectImage: look [
 { #category : 'pov' }
 PannFisher >> aspectImageFisher: look [
     <aspect>
-    | random image x y |
+    | random image x y imageName |
 
     super aspectDefault: look.
 
@@ -163,14 +163,18 @@ PannFisher >> aspectImageFisher: look [
     x := (random next - 0.5) * 0.6.
     y := (random next - 0.5) * 0.6.
 
-image := (CMImage named: 'fisher')
-    size: 0.15;
-    shift: x @ y;
-    yourself.
+    imageName := self cell state = #mudflat
+        ifTrue: [ 'fishing' ]
+        ifFalse: [ 'workingInVillage' ].
 
-look 
-	image: image;
-	size: 1.
+    image := (CMImage named: imageName)
+        size: 0.15;
+        shift: x @ y;
+        yourself.
+
+    look
+        image: image;
+        size: 1.
 ]
 
 { #category : 'pov' }
