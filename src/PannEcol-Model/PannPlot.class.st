@@ -39,6 +39,36 @@ PannPlot >> aspectDefault: look [
 ]
 
 { #category : 'pov' }
+PannPlot >> aspectDensityOfPopulation: look [
+
+	<aspect>
+	| population density numberOfShells random image shell |
+	
+	self aspectDefault: look.
+
+	self isMudflat ifTrue: [ 
+		population := self shellfishPopulation.
+		density := population densityOfShellfishes.
+		numberOfShells := density rounded.
+		random := Random seed: self id.
+		image := nil.
+		numberOfShells timesRepeat: [
+			shell := (CMImage named: 'shellfish')
+				 size: 0.08;
+				 shift: (random next - 0.5) * 0.8 
+						@ ((random next - 0.5) * 0.8);
+				 yourself.
+				
+			image := image 
+				ifNil: [ shell ] 
+				ifNotNil: [ image + shell ]. 
+		].
+	
+	image ifNotNil: [ look image: image ].
+	].
+]
+
+{ #category : 'pov' }
 PannPlot >> aspectPopulationSize: look [ 
 
 	<aspect>

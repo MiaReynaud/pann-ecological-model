@@ -160,8 +160,8 @@ PannFisher >> aspectImageFisher: look [
 
     random := Random seed: self id.
 
-    x := (random next - 0.5) * 0.4.
-    y := (random next - 0.5) * 0.4.
+    x := (random next - 0.5) * 0.6.
+    y := (random next - 0.5) * 0.6.
 
 image := (CMImage named: 'fisher')
     size: 0.15;
@@ -170,7 +170,7 @@ image := (CMImage named: 'fisher')
 
 look 
 	image: image;
-	size: 1.8.
+	size: 1.
 ]
 
 { #category : 'pov' }
