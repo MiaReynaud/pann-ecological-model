@@ -178,9 +178,9 @@ PannPlot >> collectData [
 { #category : 'pov' }
 PannPlot >> imageSizeForShellfishSize: aSize [
     aSize < 10 ifTrue: [ ^ 0.01 ].
-    aSize < 20 ifTrue: [ ^ 0.04 ].
-    aSize < 30 ifTrue: [ ^ 0.08 ].
-    ^ 0.08
+    aSize < 20 ifTrue: [ ^ 0.03 ].
+    aSize < 30 ifTrue: [ ^ 0.06 ].
+    ^ 0.09
 
 ]
 
