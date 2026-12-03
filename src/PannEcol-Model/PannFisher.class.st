@@ -19,7 +19,8 @@ Class {
 		'fishingHoursPerDay',
 		'probabilityOfMangroveMudflatProfile',
 		'probabilityOfVillageMudflatProfile',
-		'probabilityOfAdaptativeProfile'
+		'probabilityOfAdaptativeProfile',
+		'probabilityOfUniqueProfile'
 	],
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
@@ -99,6 +100,18 @@ PannFisher class >> probabilityOfMangroveMudflatProfile [
 PannFisher class >> probabilityOfMangroveMudflatProfile: anObject [
 
 	probabilityOfMangroveMudflatProfile := anObject
+]
+
+{ #category : 'accessing' }
+PannFisher class >> probabilityOfUniqueProfile [
+	<parameterFloatMin: 0 max: 1 default: 0.0>
+	^ probabilityOfUniqueProfile
+]
+
+{ #category : 'accessing' }
+PannFisher class >> probabilityOfUniqueProfile: anObject [
+
+	probabilityOfUniqueProfile := anObject
 ]
 
 { #category : 'accessing' }
@@ -448,7 +461,7 @@ PannFisher >> initializeProfile [
 		^ self ].
 	
 	"---------------------"
-	profile := PannFisherRandomProfile new
+	profile := PannFisherUniqueProfile new
 ]
 
 { #category : 'time    ' }
