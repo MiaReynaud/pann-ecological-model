@@ -81,8 +81,8 @@ PannShellfishPopulation >> createInitialCohorts [
 
     | cohortSizes cohortAges cohortDensities |
 
-    cohortSizes := #(36.20 34.21 30.06 21.33).
-    cohortAges := #(1501 1136 771 406).
+    cohortSizes := #(37 36 34 30 20).
+    cohortAges := #(1836 1471 1106 741 376).
 
     cohortDensities := self initialCohortDensitiesForSare.
 
@@ -123,18 +123,18 @@ PannShellfishPopulation >> densityOfShellfishes [
 PannShellfishPopulation >> initialCohortDensitiesForSare [
 
     self sare id = 1 ifTrue: [
-        ^ #(0.06 0.53 4.47 38.42)
+        ^ #(0.03 0.16 1 6.69 44.74)
     ].
 
     self sare id = 2 ifTrue: [
-        ^ #(0.02 0.20 1.68 14.84)
+        ^ #(0 0.03 0.26 2.10 17.66)
     ].
 
     self sare id = 3 ifTrue: [
-        ^ #(0 0.05 0.42 3.84)
+        ^ #(0 0 0.07 0.56 4.43)
     ].
 
-    ^ #(0 0 0 0)
+    ^ #(0 0 0 0 0)
 ]
 
 { #category : 'initialisation' }
