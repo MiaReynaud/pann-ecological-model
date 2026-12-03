@@ -14,23 +14,23 @@ PannFisherRandomProfile >> color [
 { #category : 'accessing' }
 PannFisherRandomProfile >> probabilityOfChoosingMudflat1 [ 
 
-	^ 1/3
+	^ 0.546
 ]
 
 { #category : 'accessing' }
 PannFisherRandomProfile >> probabilityOfChoosingMudflat2 [
 
-	^ 1/3
+	^ 0.328
 ]
 
 { #category : 'accessing' }
 PannFisherRandomProfile >> probabilityOfChoosingMudflat3 [
 
-	^ 1/3
+	^ 0.126
 ]
 
 { #category : 'accessing' }
 PannFisherRandomProfile >> probabilityOfFishing [ 
 
-	^ 1
+	^ 0.711
 ]

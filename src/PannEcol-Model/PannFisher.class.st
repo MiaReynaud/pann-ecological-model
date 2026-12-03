@@ -53,7 +53,7 @@ PannFisher class >> minShellfishSize: anObject [
 
 { #category : 'accessing' }
 PannFisher class >> numberOfFishingDayPerMbissa [
-	<parameterIntegerDefault: 6>
+	<parameterIntegerDefault: 10>
 
 	^ numberOfFishingDayPerMbissa
 ]
