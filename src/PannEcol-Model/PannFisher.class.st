@@ -326,6 +326,8 @@ PannFisher >> extractShellfish [
 { #category : 'fishing activity - fishing' }
 PannFisher >> fish [
 	self goToFishingSpot.
+	self cell isVillage ifTrue: [ ^ self ].
+	
 	self extractShellfish.
 	self updateFishingIndicators.
 
