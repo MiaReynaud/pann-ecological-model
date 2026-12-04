@@ -591,6 +591,8 @@ PannModel >> initGameGrid [
 
 	<init>
 	
+	self makeAgentsScatteredInCells.
+	
 	currentDayOfMonth := 1.
 	currentMonth := 11. "simulation starts in nov"
 	dayCounter  := 0.
@@ -762,23 +764,25 @@ PannModel >> initialiseSareAttributesOf70x70CellsGrid [
 { #category : 'init game grid' }
 PannModel >> initialiseSareAttributesOfGameGrid [
 
-	| sare |
+	| sares sare |
 	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 1]. 
+	sares := self @@ PannSare.
+	
+	sare := sares first. 
 	sare name: '1'.
 	sare recruitCapacity: 100 * recruitmentRateMultiplier. 
 	sare naturalDeathRate: naturalDeathRate.
 	sare growthRate: shellfishGrowthRate.
 	sare maxShellfishLength: 38.
 	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 2]. 
+	sare := sares second. 
 	sare name: '2'.
 	sare recruitCapacity: 40 * recruitmentRateMultiplier. 
 	sare naturalDeathRate: naturalDeathRate.
 	sare growthRate: shellfishGrowthRate.
 	sare maxShellfishLength: 38.
 	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 3]. 
+	sare := sares third. 
 	sare name: '3'.
 	sare recruitCapacity: 10 * recruitmentRateMultiplier. 
 	sare naturalDeathRate: naturalDeathRate.

@@ -129,23 +129,7 @@ PannFisher class >> probabilityOfVillageMudflatProfile: anObject [
 { #category : 'pov' }
 PannFisher >> aspectDefault: look [
     <aspect>
-    | random image x y |
-
-    super aspectDefault: look.
-
-    random := Random seed: self id.
-
-    x := (random next - 0.5) * 0.4.
-    y := (random next - 0.5) * 0.4.
-
-    image := (CMImage named: 'triangle')
-        size: 0.1;
-        shift: x @ y;
-        yourself.
-
-    look
-        image: image;
-        size: 1.8.
+    self aspectImageFisher: look
 ]
 
 { #category : 'pov' }
@@ -167,56 +151,41 @@ PannFisher >> aspectImage: look [
 { #category : 'pov' }
 PannFisher >> aspectImageFisher: look [
     <aspect>
-    | random image x y imageName |
+    | imageName |
 
     super aspectDefault: look.
-
-    random := Random seed: self id.
-
-    x := (random next - 0.5) * 0.6.
-    y := (random next - 0.5) * 0.6.
 
     imageName := self cell state = #mudflat
         ifTrue: [ 'fishing' ]
         ifFalse: [ 'workingInVillage' ].
 
-    image := (CMImage named: imageName)
-        size: 0.15;
-        shift: x @ y;
-        yourself.
-
     look
-        image: image;
-        size: 1.
+        image: (CMImage named: imageName);
+        size: 0.15.
 ]
 
 { #category : 'pov' }
 PannFisher >> aspectProfile: look [
     <aspect>
-    | random image x y border triangle |
-
-    random := Random seed: self id.
-
-    x := (random next - 0.5) * 0.4.
-    y := (random next - 0.5) * 0.4.
-
-    border := (CMImage named: 'triangle')
-        tint: Color black;
-        size: 0.17;
-        shift: x @ y;
-        yourself.
-
-    triangle := (CMImage named: 'triangle')
-        tint: profile color;
-        size: 0.15;
-        shift: x @ y;
-        yourself.
-
-    image := border + triangle.
 
     look
-        image: image;
-        size: 1.8.
+		shape: #triangle;
+		color: profile color;
+		size: 0.15;
+		borderThickness: 0.005;
+		borderColor: Color black.
+]
+
+{ #category : 'pov' }
+PannFisher >> aspectWhiteTriangle: look [
+    <aspect>
+    
+	look
+		shape: #triangle;
+		color: Color white;
+		size: 0.15;
+		borderThickness: 0.005;
+		borderColor: Color black.
 ]
 
 { #category : 'charts' }
