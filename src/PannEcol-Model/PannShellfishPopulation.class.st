@@ -9,6 +9,14 @@ Class {
 	#package : 'PannEcol-Model'
 }
 
+{ #category : 'pov' }
+PannShellfishPopulation >> aspectDefault: look [
+    <aspect>
+    look
+        shape: #circle;
+        color: (Color gray alpha: 0.1)
+]
+
 { #category : 'cohort counter ' }
 PannShellfishPopulation >> averageNumberOfCohortsProbe [
 
