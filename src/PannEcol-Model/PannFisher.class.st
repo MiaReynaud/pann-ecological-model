@@ -17,6 +17,7 @@ Class {
 		'maxShellfishSize',
 		'numberOfFishingDayPerMbissa',
 		'fishingHoursPerDay',
+		'fishedAreaPerHour',
 		'probabilityOfMangroveMudflatProfile',
 		'probabilityOfVillageMudflatProfile',
 		'probabilityOfAdaptativeProfile',
@@ -25,6 +26,19 @@ Class {
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
 }
+
+{ #category : 'accessing' }
+PannFisher class >> fishedAreaPerHour [
+	<parameterIntegerDefault: 56> "m²/h"
+
+	^ fishedAreaPerHour
+]
+
+{ #category : 'accessing' }
+PannFisher class >> fishedAreaPerHour: anObject [
+
+	fishedAreaPerHour := anObject
+]
 
 { #category : 'accessing' }
 PannFisher class >> maxShellfishSize [
@@ -282,7 +296,7 @@ PannFisher >> extractShellfish [
 
 	cohorts := self cell shellfishPopulation cohorts.     
 
-	numberOfSquareMetersToFish := self class numberOfFishingHoursPerDay * fishedAreaPerHour.
+	numberOfSquareMetersToFish := self class numberOfFishingHoursPerDay * self class fishedAreaPerHour.
 	
 	freshBiomassOfExtractedShellfishToday := 0.
 	numberOfExtractedShellfishToday := 0.
@@ -391,7 +405,6 @@ PannFisher >> goToFishingSpot [
 PannFisher >> initialize [ 
 
 	super initialize.
-	fishedAreaPerHour := 56. "m²/h"
 	numberOfBasketsFishedPerHour := 0.
 	numberOfExtractedShellfishToday := 0.
 	earningsHistory := OrderedCollection new.
