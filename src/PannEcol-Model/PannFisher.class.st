@@ -373,8 +373,6 @@ PannFisher >> goToFishingSpot [
             seedingSareForId:
                 self cormasModel seedingSourceSareId.
 
-        openSare ifNil: [ ^ self ].
-
         openSare isClosed ifTrue: [ ^ self ].
 
         openSare plots isEmpty ifTrue: [ ^ self ].

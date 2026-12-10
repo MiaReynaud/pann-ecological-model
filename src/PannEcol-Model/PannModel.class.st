@@ -1060,9 +1060,10 @@ PannModel >> seedingPending: anObject [
 
 { #category : 'management - seeding' }
 PannModel >> seedingSareForId: aSareId [
-    ^ (self @@ PannSare)
+    
+^ (self @@ PannSare)
         detect: [ :each | each id = aSareId ]
-        ifNone: [ nil ]
+        ifNone: [ self error: ('There is no sare with id: ', aSareId asString) ]
 ]
 
 { #category : 'management - seeding' }
@@ -1123,9 +1124,7 @@ PannModel >> shellfishDensitySare1Probe [
 
     sare := (self @@ PannSare)
         detect: [ :each | each id = 1 ]
-        ifNone: [ nil ].
-
-    sare ifNil: [ ^ 0 ].
+        ifNone: [ ^ 0 ].
 
     totalIndividuals := 0.
     totalArea := 0.
@@ -1158,9 +1157,7 @@ PannModel >> shellfishDensitySare2Probe [
 
     sare := (self @@ PannSare)
         detect: [ :each | each id = 2 ]
-        ifNone: [ nil ].
-
-    sare ifNil: [ ^ 0 ].
+        ifNone: [ ^ 0 ].
 
     totalIndividuals := 0.
     totalArea := 0.
@@ -1193,9 +1190,7 @@ PannModel >> shellfishDensitySare3Probe [
 
     sare := (self @@ PannSare)
         detect: [ :each | each id = 3 ]
-        ifNone: [ nil ].
-
-    sare ifNil: [ ^ 0 ].
+        ifNone: [ ^ 0 ].
 
     totalIndividuals := 0.
     totalArea := 0.
@@ -1498,8 +1493,6 @@ PannModel >> transferShellfish: aNumber fromCohort: sourceCohort [
     destination := self
         seedingSareForId: self seedingDestinationSareId.
 
-    destination ifNil: [ ^ self ].
-
     destinationPlot := self
         selectRandomlyFrom: destination plots.
 
@@ -1629,9 +1622,6 @@ PannModel >> updateSeeding [
 
     source := self seedingSareForId: self seedingSourceSareId.
     destination := self seedingSareForId: self seedingDestinationSareId.
-
-    source ifNil: [ ^ self ].
-    destination ifNil: [ ^ self ].
 
     source = destination ifTrue: [ ^ self ].
     source isClosed ifTrue: [ ^ self ].
