@@ -1,6 +1,6 @@
 Class {
 	#name : 'PannModel',
-	#superclass : 'CMAbstractModel',
+	#superclass : 'CMModel',
 	#instVars : [
 		'currentDayOfMonth',
 		'currentMonth',
