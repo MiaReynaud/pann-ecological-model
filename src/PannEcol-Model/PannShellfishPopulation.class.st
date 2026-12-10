@@ -107,8 +107,7 @@ PannShellfishPopulation >> createInitialCohorts [
 
         density > 0 ifTrue: [
 
-            newCohort :=
-                self cormasModel newEntity: PannShellfishCohort.
+            newCohort := self newEntity: PannShellfishCohort.
 
             newCohort
                 population: self;
@@ -196,7 +195,7 @@ PannShellfishPopulation >> recruit [
 	self isRecruitDay ifTrue: [
 		| newCohort recruitDensity |
 		recruitDensity := self sare recruitCapacity.
-		newCohort := ( self cormasModel newEntity: PannShellfishCohort )
+		newCohort := ( self newEntity: PannShellfishCohort )
 			population: self;
 			shellfishDensity: recruitDensity; "in ind/m²"
 			yourself.
