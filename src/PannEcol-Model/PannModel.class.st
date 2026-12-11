@@ -42,20 +42,6 @@ PannModel class >> prefix [
 ]
 
 { #category : 'init  ' }
-PannModel >> addFishers [
-
-	self
-		create: initialNumberOfFishers 
-		randomlyLocatedEntitiesOfClass: PannFisher
-		constrainedBy: [ :aCell | aCell state = #village ].
-		
-	(self @@ PannFisher) do: [ :fisher |
-		fisher
-			sares: self sares;
-			villageCells: (self cells select: [ :c | c state = #village ]) ]
-]
-
-{ #category : 'init  ' }
 PannModel >> addShellfishes [
 
 
@@ -392,15 +378,23 @@ PannModel >> cohorts [
 ]
 
 { #category : 'social - population growth' }
-PannModel >> createNewFishers: aValue [
+PannModel >> createNewFishers: aNumber [
+	"Create aNumber fishers on village cells and give them the mudflats and village cells they work on"
 
- aValue > 0
-        ifTrue: [
-            self
-                create: aValue
-                randomlyLocatedEntitiesOfClass: PannFisher
-                constrainedBy: [ :aCell | aCell state = #village ]
-        ].
+	| villageCells fishers |
+	aNumber > 0 ifFalse: [ ^ self ].
+	
+	villageCells := self cells select: [ :c | c state = #village ].
+	
+	fishers := self
+		 create: aNumber
+		 randomlyLocatedEntitiesOfClass: PannFisher
+		 constrainedBy: [ :aCell | aCell state = #village ].
+		
+	fishers do: [ :fisher |
+		fisher
+			sares: self sares;
+			villageCells: villageCells ]
 ]
 
 { #category : 'time   ' }
@@ -478,7 +472,7 @@ PannModel >> init30x30CellsGrid [
 	self buildSareOf30x30CellsGrid.
 	self addShellfishes.	
 	self setCellAreaFromTotalFishableArea.
-	self addFishers.
+	self createNewFishers: initialNumberOfFishers
 
 ]
 
@@ -502,7 +496,7 @@ PannModel >> init70x70CellsGrid [
 	self buildSareOf70x70CellsGrid.
 	self addShellfishes.	
 	self setCellAreaFromTotalFishableArea.
-	self addFishers.
+	self createNewFishers: initialNumberOfFishers
 
 ]
 
@@ -537,7 +531,7 @@ PannModel >> initGameGrid [
 	self buildSareOfGameGrid.
 	self addShellfishes.
 	self setCellAreaFromTotalFishableArea.
-	self addFishers.
+	self createNewFishers: initialNumberOfFishers
 
 ]
 
@@ -583,7 +577,7 @@ PannModel >> initSingleCellWithVillageGrid [
 	self buildSareOfSingleCellWithVillageGrid. 
 	self addShellfishes.	
 	self setCellAreaFromTotalFishableArea.
-	self addFishers.
+	self createNewFishers: initialNumberOfFishers
 
 ]
 
@@ -607,7 +601,7 @@ PannModel >> initSingleSareGrid [
 	self buildSareOfSingleSareGrid. 
 	self addShellfishes.	
 	self setCellAreaFromTotalFishableArea.
-	self addFishers.
+	self createNewFishers: initialNumberOfFishers.
 
 ]
 
