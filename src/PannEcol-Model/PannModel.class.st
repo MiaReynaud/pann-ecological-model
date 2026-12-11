@@ -2,9 +2,6 @@ Class {
 	#name : 'PannModel',
 	#superclass : 'CMModel',
 	#instVars : [
-		'currentDayOfMonth',
-		'currentMonth',
-		'dayCounter',
 		'annualPopulationGrowthRate',
 		'initialNumberOfFishers',
 		'closeSare1',
@@ -13,9 +10,6 @@ Class {
 		'closureDurationSare1',
 		'closureDurationSare2',
 		'closureDurationSare3',
-		'biologicalRestEnabled',
-		'biologicalRestStartMonth',
-		'biologicalRestDuration',
 		'seedingEnabled',
 		'seedingSourceSareId',
 		'seedingDestinationSareId',
@@ -28,7 +22,8 @@ Class {
 		'naturalDeathRate',
 		'totalFisheableArea',
 		'numberOfFishersToAdd',
-		'todayTotalEarnings'
+		'todayTotalEarnings',
+		'season'
 	],
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
@@ -97,17 +92,6 @@ PannModel >> applyAnnualPopulationGrowth [
         ].
 ]
 
-{ #category : 'social - population growth' }
-PannModel >> applyAnnualPopulationGrowthIfNeeded [
-    currentMonth = 1
-        ifTrue: [
-            currentDayOfMonth = 1
-                ifTrue: [
-                    self applyAnnualPopulationGrowth
-                ]
-        ].
-]
-
 { #category : 'management - closure' }
 PannModel >> applyClosureForSareId: anId [
 
@@ -119,7 +103,7 @@ PannModel >> applyClosureForSareId: anId [
 
     sare isClosed ifTrue: [ ^ self ].
 
-    sare closeAtDay: dayCounter.
+    sare closeAtDay: season dayCounter.
 ]
 
 { #category : 'management - closure' }
@@ -195,58 +179,6 @@ PannModel >> averageNumberOfCohortsProbe [
     result := (pops collect: [:pop | pop averageNumberOfCohortsProbe]) average.
 
 	^ result roundTo: 0.1
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestDuration [
-    <parameterIntegerDefault: 4>
-    ^ biologicalRestDuration
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestDuration: anObject [
-
-	biologicalRestDuration := anObject
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestEnabled [
-    <parameterBooleanDefault: true>
-
-    ^ biologicalRestEnabled
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestEnabled: anObject [
-
-	biologicalRestEnabled := anObject
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestEndMonth [
-    | endMonth |
-
-    endMonth :=
-        self biologicalRestStartMonth
-            + self biologicalRestDuration
-            - 1.
-
-    ^ endMonth > 12
-        ifTrue: [ endMonth - 12 ]
-        ifFalse: [ endMonth ]
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestStartMonth [
-    <parameterIntegerDefault: 7>
-
-    ^ biologicalRestStartMonth
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestStartMonth: anObject [
-
-	biologicalRestStartMonth := anObject
 ]
 
 { #category : 'init 30x30 cells grid' }
@@ -466,22 +398,10 @@ PannModel >> createNewFishers: aValue [
         ].
 ]
 
-{ #category : 'accessing' }
-PannModel >> currentDayOfMonth [
-
-	^ currentDayOfMonth
-]
-
-{ #category : 'accessing' }
-PannModel >> currentMonth [
-
-	^ currentMonth
-]
-
 { #category : 'time   ' }
 PannModel >> dayCounter [
 
-	^ dayCounter
+	^ season dayCounter
 ]
 
 { #category : 'probes ' }
@@ -539,9 +459,7 @@ PannModel >> init30x30CellsGrid [
 
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -552,10 +470,10 @@ PannModel >> init30x30CellsGrid [
 		
  	self applyStatesFromMatrix: self stateMatrixOf30x30CellsGrid .
 	
-		self buildSareOf30x30CellsGrid.
-		self addShellfishes.	
-		self setCellAreaFromTotalFishableArea.
-		self addFishers.
+	self buildSareOf30x30CellsGrid.
+	self addShellfishes.	
+	self setCellAreaFromTotalFishableArea.
+	self addFishers.
 
 ]
 
@@ -565,9 +483,7 @@ PannModel >> init70x70CellsGrid [
 
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -578,11 +494,18 @@ PannModel >> init70x70CellsGrid [
 		
  	self applyStatesFromMatrix: self stateMatrixOf70x70CellsGrid .
 		
-		self buildSareOf70x70CellsGrid.
-		self addShellfishes.	
-		self setCellAreaFromTotalFishableArea.
-		self addFishers.
+	self buildSareOf70x70CellsGrid.
+	self addShellfishes.	
+	self setCellAreaFromTotalFishableArea.
+	self addFishers.
 
+]
+
+{ #category : 'init  ' }
+PannModel >> initCommon [
+	"A method that will be run by all init methods. It does not have the <init> pragma because it is not a standalone init method and can not be used to initialize the simulation on its own"
+	
+	season := self newEntity: PannSeason
 ]
 
 { #category : 'init game grid' }
@@ -591,11 +514,8 @@ PannModel >> initGameGrid [
 
 	<init>
 	
+	self initCommon.
 	self makeAgentsScatteredInCells.
-	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
 	
 	"managment init"
 	seedingExecutionDay := -1.
@@ -622,9 +542,7 @@ PannModel >> initSingleCellGrid [
 
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -646,9 +564,7 @@ PannModel >> initSingleCellWithVillageGrid [
 
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -659,10 +575,10 @@ PannModel >> initSingleCellWithVillageGrid [
 		
  	self applyStatesFromMatrix: self stateMatrixOfSingleCellWithVillageGrid.
 	
-		self buildSareOfSingleCellWithVillageGrid. 
-		self addShellfishes.	
-		self setCellAreaFromTotalFishableArea.
-		self addFishers.
+	self buildSareOfSingleCellWithVillageGrid. 
+	self addShellfishes.	
+	self setCellAreaFromTotalFishableArea.
+	self addFishers.
 
 ]
 
@@ -672,9 +588,7 @@ PannModel >> initSingleSareGrid [
 	
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -685,10 +599,10 @@ PannModel >> initSingleSareGrid [
 		
  	self applyStatesFromMatrix: self stateMatrixOfSingleSareGrid.
 	
-		self buildSareOfSingleSareGrid. 
-		self addShellfishes.	
-		self setCellAreaFromTotalFishableArea.
-		self addFishers.
+	self buildSareOfSingleSareGrid. 
+	self addShellfishes.	
+	self setCellAreaFromTotalFishableArea.
+	self addFishers.
 
 ]
 
@@ -840,24 +754,6 @@ PannModel >> initialize [
 	todayTotalEarnings := 0.
 ]
 
-{ #category : 'management - biological resting period' }
-PannModel >> isFishingPeriod [
-    | restStart restEnd |
-
-    restStart := self biologicalRestStartMonth.
-    restEnd := self biologicalRestEndMonth.
-
-    restStart <= restEnd
-        ifTrue: [
-            ^ (currentMonth < restStart)
-                or: [ currentMonth > restEnd ]
-        ]
-        ifFalse: [
-            ^ (currentMonth > restEnd)
-                and: [ currentMonth < restStart ]
-        ]
-]
-
 { #category : 'accessing' }
 PannModel >> mudflats [
 
@@ -875,6 +771,19 @@ PannModel >> naturalDeathRate [
 PannModel >> naturalDeathRate: aValue [
 
 	naturalDeathRate := aValue
+]
+
+{ #category : 'instance creation' }
+PannModel >> newEntity: aClass [
+
+	| entity |
+	entity := super newEntity: aClass.
+	
+	"Give season to every new entity except the season itself"
+	aClass = PannSeason ifFalse: [ 
+		entity season: season ].
+	
+	^ entity
 ]
 
 { #category : 'probes ' }
@@ -1427,7 +1336,7 @@ PannModel >> step [
 	<control>
 	
 	"time steps"
-	self updateDate.
+	season updateDate.
 	
 	"managment steps"
 	self updateFishersPopulation.
@@ -1545,22 +1454,6 @@ PannModel >> updateClosures [
     ]
 ]
 
-{ #category : 'time   ' }
-PannModel >> updateDate [
-    "Move forward one day and update the month accordingly"
-    | daysInMonth |
-
-	daysInMonth := #(31 28 31 30 31 30 31 31 30 31 30 31).  "Number of day per month"
-
-   currentDayOfMonth := currentDayOfMonth + 1.
-	dayCounter := dayCounter + 1.
-
-   (currentDayOfMonth > (daysInMonth at: currentMonth)) ifTrue: [
-		currentDayOfMonth := 1.
-		currentMonth := (currentMonth \\ 12) + 1.
-    ].
-]
-
 { #category : 'social - population growth' }
 PannModel >> updateFishersPopulation [
     
@@ -1574,7 +1467,8 @@ PannModel >> updateFishersPopulation [
         numberOfFishersToAdd := 0
     ].	
 
-	self applyAnnualPopulationGrowthIfNeeded.
+	season shouldApplyAnnualPopulationGrowth ifTrue: [
+		self applyAnnualPopulationGrowth ]
 ]
 
 { #category : 'ecol - recruitment rate' }
@@ -1608,7 +1502,7 @@ PannModel >> updateSeeding [
 
     "Une opération déjà commencée reste active pendant sa journée"
     seedingActive ifTrue: [
-        dayCounter > seedingExecutionDay ifTrue: [
+        season dayCounter > seedingExecutionDay ifTrue: [
             seedingActive := false.
             seedingPending := false
         ].
@@ -1618,7 +1512,7 @@ PannModel >> updateSeeding [
     seedingPending ifFalse: [ ^ self ].
 
     "Attendre un jour où la pêche est autorisée"
-    self isFishingPeriod ifFalse: [ ^ self ].
+    season isFishingPeriod ifFalse: [ ^ self ].
 
     source := self seedingSareForId: self seedingSourceSareId.
     destination := self seedingSareForId: self seedingDestinationSareId.
@@ -1628,5 +1522,5 @@ PannModel >> updateSeeding [
 
     "Déclencher l'opération pour cette journée"
     seedingActive := true.
-    seedingExecutionDay := dayCounter.
+    seedingExecutionDay := season dayCounter.
 ]

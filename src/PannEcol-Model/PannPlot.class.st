@@ -2,6 +2,7 @@ Class {
 	#name : 'PannPlot',
 	#superclass : 'CMCell',
 	#instVars : [
+		'season',
 		'state',
 		'area',
 		'data'
@@ -145,8 +146,8 @@ PannPlot >> collectData [
     record := OrderedDictionary new.
 
     record at: 'Sare name' put: self sare name.
-    record at: 'Actual month' put: cormasModel currentMonth.
-    record at: 'Actual day of the month' put: cormasModel currentDayOfMonth.
+    record at: 'Actual month' put: season currentMonth.
+    record at: 'Actual day of the month' put: season currentDayOfMonth.
     
     "We use sorted and not sort to make sure that we get a copy and don't change the original cohorts collection"
     "sortedCohorts := self shellfishPopulation cohorts
@@ -239,6 +240,12 @@ PannPlot >> saveDataToCsv: aFileReference [
     aFileReference writeStreamDo: [ :stream |
         stream nextPutAll: (',' join: columnNames); cr.
         data do: [ :row | stream nextPutAll: (',' join: row); cr ] ]
+]
+
+{ #category : 'accessing' }
+PannPlot >> season: aSeason [
+
+	season := aSeason
 ]
 
 { #category : 'accessing' }

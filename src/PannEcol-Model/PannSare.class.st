@@ -2,6 +2,7 @@ Class {
 	#name : 'PannSare',
 	#superclass : 'CMSpatialEntityAggregate',
 	#instVars : [
+		'season',
 		'name',
 		'recruitCapacity',
 		'naturalDeathRate',
@@ -172,6 +173,12 @@ PannSare >> recruitCapacity [
 PannSare >> recruitCapacity: anObject [
 
 	recruitCapacity := anObject
+]
+
+{ #category : 'accessing' }
+PannSare >> season: aSeason [
+
+	season := aSeason
 ]
 
 { #category : 'charts ' }

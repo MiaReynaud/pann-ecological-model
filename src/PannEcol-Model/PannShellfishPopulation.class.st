@@ -2,6 +2,7 @@ Class {
 	#name : 'PannShellfishPopulation',
 	#superclass : 'CMAgent',
 	#instVars : [
+		'season',
 		'cohorts',
 		'densityHistory'
 	],
@@ -151,20 +152,6 @@ PannShellfishPopulation >> initialize [
     densityHistory := OrderedCollection new.
 ]
 
-{ #category : 'cohort counter ' }
-PannShellfishPopulation >> isRecruitDay [
-"send true if its first of december"
-
-	^ (self cormasModel currentDayOfMonth = 1)  
-			and: (self cormasModel currentMonth = 12)
-	
-"if broken, add this method to model : 
-
-isRecruitDay
-
-	^ (currentDayOfMonth = 1)  and: (currentMonth = 12)"
-]
-
 { #category : 'moving' }
 PannShellfishPopulation >> moveTo: aCell [
 
@@ -181,32 +168,35 @@ PannShellfishPopulation >> numberOfShellfishes [
 
 { #category : 'charts' }
 PannShellfishPopulation >> recordDensity [
-    | time density |
 
-    time := self cormasModel dayCounter.
-    density := self densityOfShellfishes.
-
-    densityHistory add: time -> density.
+    densityHistory add: (season dayCounter -> self densityOfShellfishes).
 ]
 
 { #category : 'ecological methods  ' }
 PannShellfishPopulation >> recruit [ 
 
-	self isRecruitDay ifTrue: [
-		| newCohort recruitDensity |
-		recruitDensity := self sare recruitCapacity.
-		newCohort := ( self newEntity: PannShellfishCohort )
-			population: self;
-			shellfishDensity: recruitDensity; "in ind/m²"
-			yourself.
+	| newCohort recruitDensity |
+	
+	recruitDensity := self sare recruitCapacity.
+	
+	newCohort := ( self newEntity: PannShellfishCohort )
+		population: self;
+		shellfishDensity: recruitDensity; "in ind/m²"
+		yourself.
+		
 	cohorts add: newCohort.
-	].
 ]
 
 { #category : 'ecological methods  ' }
 PannShellfishPopulation >> sare [ 
 
 	^ self cell sare.
+]
+
+{ #category : 'accessing' }
+PannShellfishPopulation >> season: aSeason [
+
+	season := aSeason
 ]
 
 { #category : 'charts' }
@@ -239,7 +229,7 @@ PannShellfishPopulation >> showCharts [
 { #category : 'step    ' }
 PannShellfishPopulation >> step [ 
 
-	self recruit.
+	season isRecruitDay ifTrue: [ self recruit ].
 	self cohortDeath.
 	self recordDensity.
 ]

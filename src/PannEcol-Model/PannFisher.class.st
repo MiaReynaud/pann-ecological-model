@@ -2,6 +2,7 @@ Class {
 	#name : 'PannFisher',
 	#superclass : 'CMAgent',
 	#instVars : [
+		'season',
 		'dailyEarnings',
 		'fishedAreaPerHour',
 		'numberOfExtractedShellfishToday',
@@ -64,19 +65,6 @@ PannFisher class >> minShellfishSize [
 PannFisher class >> minShellfishSize: anObject [
 
 	minShellfishSize := anObject
-]
-
-{ #category : 'accessing' }
-PannFisher class >> numberOfFishingDayPerMbissa [
-	<parameterIntegerDefault: 10>
-
-	^ numberOfFishingDayPerMbissa
-]
-
-{ #category : 'accessing' }
-PannFisher class >> numberOfFishingDayPerMbissa: anObject [
-
-	numberOfFishingDayPerMbissa := anObject
 ]
 
 { #category : 'accessing' }
@@ -446,29 +434,6 @@ PannFisher >> initializeProfile [
 	profile := PannFisherUniqueProfile new
 ]
 
-{ #category : 'time    ' }
-PannFisher >> isFishingPeriod [
-
-    ^ self cormasModel isFishingPeriod
-]
-
-{ #category : 'time    ' }
-PannFisher >> isMbissa [
-    "Return true if the current day is within a mbissa"
- 
-	| cycleLength mbissaLength cycleDay |
-	mbissaLength := self class numberOfFishingDayPerMbissa.
-	cycleLength := 15.
-	cycleDay := (self cormasModel dayCounter - 1 \\ cycleLength) + 1.
-	^ cycleDay <= mbissaLength
-]
-
-{ #category : 'time    ' }
-PannFisher >> isNotFishingPeriod [
-    "Return true if the current month is within the no-fishing period (Jul–Oct)"
-    ^ (self cormasModel currentMonth between: 7 and: 10)
-]
-
 { #category : 'accessing' }
 PannFisher >> numberOfBasketsFishedPerHour [
 
@@ -505,19 +470,20 @@ PannFisher >> probabilityOfChoosing: aSare [
 
 { #category : 'fishing activity - update indicators' }
 PannFisher >> recordBaskets [
-    | time |
 
-    time := self cormasModel dayCounter.
-
-    basketsHistory add:
-        time -> numberOfBasketsFishedPerHour.
+    basketsHistory add: (season dayCounter -> numberOfBasketsFishedPerHour)
 ]
 
 { #category : 'fishing activity - earn money' }
 PannFisher >> recordEarnings [
 
-    earningsHistory add:
-        (self cormasModel dayCounter -> dailyEarnings).
+    earningsHistory add: (season dayCounter -> dailyEarnings).
+]
+
+{ #category : 'accessing' }
+PannFisher >> season: aSeason [
+
+	season := aSeason
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -548,8 +514,8 @@ PannFisher >> selectWeightedSare: openSares [
 PannFisher >> shouldFish [
 	<playableAction>
 	
-	self isFishingPeriod ifFalse: [ ^ false ].
-	self isMbissa ifFalse: [ ^ false ].
+	season isFishingPeriod ifFalse: [ ^ false ].
+	season isMbissa ifFalse: [ ^ false ].
 	
 	"Generate a random number between 0 and 1, then compare it to my probability of fishing which is defined by my profile"
 	^ self random < profile probabilityOfFishing 
