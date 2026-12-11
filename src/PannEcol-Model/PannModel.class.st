@@ -47,7 +47,12 @@ PannModel >> addFishers [
 	self
 		create: initialNumberOfFishers 
 		randomlyLocatedEntitiesOfClass: PannFisher
-		constrainedBy: [ :aCell | aCell state = #village ]
+		constrainedBy: [ :aCell | aCell state = #village ].
+		
+	(self @@ PannFisher) do: [ :fisher |
+		fisher
+			sares: self sares;
+			villageCells: (self cells select: [ :c | c state = #village ]) ]
 ]
 
 { #category : 'init  ' }

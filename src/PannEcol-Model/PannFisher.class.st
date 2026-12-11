@@ -3,6 +3,8 @@ Class {
 	#superclass : 'CMAgent',
 	#instVars : [
 		'season',
+		'villageCells',
+		'sares',
 		'dailyEarnings',
 		'fishedAreaPerHour',
 		'numberOfExtractedShellfishToday',
@@ -235,7 +237,7 @@ PannFisher >> chooseSareToFishOn [
     <playableAction>
     | openSares |
 
-    openSares := cormasModel sares select: [ :sare |
+    openSares := sares select: [ :sare |
         sare isClosed not and: [ sare plots notEmpty ]
     ].
 
@@ -481,6 +483,12 @@ PannFisher >> recordEarnings [
 ]
 
 { #category : 'accessing' }
+PannFisher >> sares: aCollection [
+
+	sares := aCollection 
+]
+
+{ #category : 'accessing' }
 PannFisher >> season: aSeason [
 
 	season := aSeason
@@ -593,21 +601,23 @@ PannFisher >> updateNumberOfBasketsFishedPerHour [
 	freshBiomassOfExtractedShellfishToday := freshBiomassOfExtractedShellfishToday rounded.
 ]
 
+{ #category : 'accessing' }
+PannFisher >> villageCells: aCollection [
+
+	villageCells := aCollection
+]
+
 { #category : 'village activity' }
 PannFisher >> workInVillage [
 	"The fisher go to the fishing spot where she think she will earn the most"
 	
 	<action>
-	| village earningFromAWorkingDayInVillage |
+	| village |
 	
-	earningFromAWorkingDayInVillage := 500.
-	
-	village := self selectRandomlyFrom: 
-		(cormasModel cells select: [ :c | c state = #village ]).
+	village := self selectRandomlyFrom: villageCells.
 	
 	self moveTo: village.
-	
-	dailyEarnings := earningFromAWorkingDayInVillage.
+	dailyEarnings := 500. "earning from a working day in village"
 	
 
 ]
