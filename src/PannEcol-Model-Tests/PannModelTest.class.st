@@ -46,6 +46,43 @@ PannModelTest >> setUp [
 ]
 
 { #category : 'tests' }
+PannModelTest >> testAddingFishersOnAGridWithoutVillageAddsNobody [
+
+	| simulation |
+	simulation := (CMSimulation for: PannModel new)
+		              activeInitSelector: #initSingleCellGrid;
+		              activeControlSelector: #step;
+		              initializeSimulation;
+		              yourself.
+	simulation cormasModel numberOfFishersToAdd: 3.
+	simulation runStep.
+	self assert: simulation cormasModel fishers isEmpty
+]
+
+{ #category : 'tests' }
+PannModelTest >> testBiologicalParametersChangedDuringARunReachTheSares [
+	"On every grid, because the grids with one mudflat have another recruitment"
+
+	PannModel availableInitSelectors do: [ :init |
+		| changed sare recruitment |
+		changed := (CMSimulation for: PannModel new)
+			           activeInitSelector: init;
+			           activeControlSelector: #step;
+			           initializeSimulation;
+			           cormasModel.
+		sare := changed sares first.
+		recruitment := sare recruitCapacity.
+
+		changed naturalDeathRate: 0.01.
+		self assert: sare naturalDeathRate equals: 0.01.
+		changed shellfishGrowthRate: 0.02.
+		self assert: sare growthRate equals: 0.02.
+		self assert: sare recruitCapacity equals: recruitment.
+		changed recruitmentRateMultiplier: 2.
+		self assert: sare recruitCapacity equals: recruitment * 2 ]
+]
+
+{ #category : 'tests' }
 PannModelTest >> testChartsAndPerspectivesCanBeShown [
 	"A misspelt probe or aspect raises an error only when its chart or perspective is shown"
 
@@ -73,21 +110,21 @@ PannModelTest >> testChartsAndPerspectivesCanBeShown [
 ]
 
 { #category : 'tests' }
-PannModelTest >> testEveryInitRecordsTheProbesOfTheModel [
+PannModelTest >> testEveryInitRunsForAYearAndRecordsTheProbes [
+	"A year goes through recruitment, the arrival of new fishers, the mbissas and the biological rest"
 
 	PannModel availableInitSelectors do: [ :init |
-			| simulation |
-			simulation := (CMSimulation for: PannModel new)
-				              activeInitSelector: init;
-				              activeControlSelector: #step;
-				              randomSeed: 42;
-				              initializeSimulation;
-				              yourself.
-			simulation runStep.
-			self
-				assert:
-				(simulation modelData columnNames includes: #numberOfFishers)
-				description: init ]
+		| simulation |
+		simulation := (CMSimulation for: PannModel new)
+			              activeInitSelector: init;
+			              activeControlSelector: #step;
+			              randomSeed: 42;
+			              initializeSimulation;
+			              yourself.
+		365 timesRepeat: [ simulation runStep ].
+		self
+			assert: (simulation modelData columnNames includes: #numberOfFishers)
+			description: init ]
 ]
 
 { #category : 'tests' }
@@ -191,4 +228,11 @@ PannModelTest >> testSeedingRequestWaitsForTheSourceToOpenAndRunsOnce [
 	model step.
 	self assert:
 		(model fishers anySatisfy: [ :each | each dailyEarnings > 0 ])
+]
+
+{ #category : 'tests' }
+PannModelTest >> testShellfishWeighSomethingBeforeTheFirstStep [
+
+	self assert: (model cohorts allSatisfy: [ :each |
+			 each oneIndividualTotalBiomass > 0 ])
 ]

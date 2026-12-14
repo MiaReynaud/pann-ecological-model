@@ -63,16 +63,17 @@ PannPlot >> aspectDensityOfPopulationWithCohortDetail: look [
 ]
 
 { #category : 'pov' }
-PannPlot >> aspectPopulationSize: look [ 
+PannPlot >> aspectPopulationSize: look [
+	"Mudflats are white when empty and get darker with the number of shellfishes, up to black at 150 per m²"
 
 	<aspect>
-	self aspectDefault: look.
-	
-	self isMudflat ifTrue: [ 
-		look
-			colorShadeOf: (CMColor fromHexString: 'FFFCB3')
+	self isMudflat ifFalse: [ ^ self aspectDefault: look ].
+
+	look
+		borderThickness: 0;
+		colorShadeOf: (CMColor fromHexString: 'FFFCB3')
 			forValue: self numberOfShellfishes
-			from: 0 to: 10000000 ]
+			from: 0 to: 150 * area
 ]
 
 { #category : 'state' }

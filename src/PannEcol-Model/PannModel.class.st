@@ -550,12 +550,13 @@ PannModel >> cohorts [
 
 { #category : 'social - population growth' }
 PannModel >> createNewFishers: aNumber [
-	"Create aNumber fishers on village cells and give them the calendar, and the mudflats and village cells they work on"
+	"Create aNumber fishers on village cells and give them the calendar, and the mudflats and village cells they work on. A grid without village has no fishers"
 
 	| villageCells fishers |
 	aNumber > 0 ifFalse: [ ^ self ].
-
 	villageCells := self villageCells.
+	villageCells ifEmpty: [ ^ self ].
+
 	fishers := self
 		create: aNumber
 		randomlyLocatedEntitiesOfClass: PannFisher
@@ -787,28 +788,27 @@ PannModel >> initialiseSareAttributesOfGameGrid [
 { #category : 'init single cell grid' }
 PannModel >> initialiseSareAttributesOfSingleCellGrid [
 
-	self initialiseSareId: 1 name: 'amacala 1' recruitCapacity: 50
+	self initialiseSareId: 1 name: 'amacala 1'
 ]
 
 { #category : 'init single cell with village grid' }
 PannModel >> initialiseSareAttributesOfSingleCellWithVillageGrid [
 
-	self initialiseSareId: 1 name: 'amacala 1' recruitCapacity: 50
+	self initialiseSareId: 1 name: 'amacala 1'
 ]
 
 { #category : 'init single sare grid' }
 PannModel >> initialiseSareAttributesOfSingleSareGrid [
 
-	self initialiseSareId: 1 name: 'amacala 1' recruitCapacity: 50
+	self initialiseSareId: 1 name: 'amacala 1'
 ]
 
 { #category : 'init  ' }
-PannModel >> initialiseSareId: anId name: aString recruitCapacity: aNumber [
-	"aNumber is the recruitment in individuals per m², before the multiplier is applied"
+PannModel >> initialiseSareId: anId name: aString [
 
 	(self sareForId: anId)
 		name: aString;
-		recruitCapacity: aNumber * recruitmentRateMultiplier;
+		recruitCapacity: (self recruitCapacityForSareId: anId) * recruitmentRateMultiplier;
 		naturalDeathRate: naturalDeathRate;
 		growthRate: shellfishGrowthRate;
 		maxShellfishLength: 38
@@ -818,11 +818,7 @@ PannModel >> initialiseSareId: anId name: aString recruitCapacity: aNumber [
 PannModel >> initialiseThreeSares [
 	"Give their attributes to the three sares of the large grids, named '1', '2' and '3'"
 
-	1 to: 3 do: [ :id |
-		self
-			initialiseSareId: id
-			name: id asString
-			recruitCapacity: (self recruitCapacityForSareId: id) ]
+	1 to: 3 do: [ :id | self initialiseSareId: id name: id asString ]
 ]
 
 { #category : 'initialization' }
@@ -925,7 +921,9 @@ PannModel >> naturalDeathRate [
 { #category : 'ecol - natural mortality' }
 PannModel >> naturalDeathRate: aValue [
 
-	naturalDeathRate := aValue
+	naturalDeathRate := aValue.
+	
+	self updateSareBiologicalParameters.
 ]
 
 { #category : 'probes ' }
@@ -1011,7 +1009,9 @@ PannModel >> populations [
 
 { #category : 'ecol - recruitment rate' }
 PannModel >> recruitCapacityForSareId: anId [
-	"In individuals per m², before the multiplier is applied"
+	"In individuals per m², before the multiplier is applied. The grids with only one sare have their own value"
+
+	self sares size = 1 ifTrue: [ ^ 50 ].
 
 	anId = 1 ifTrue: [ ^ 100 ].
 	anId = 2 ifTrue: [ ^ 40 ].

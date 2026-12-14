@@ -77,12 +77,8 @@ PannShellfishCohort >> initialize [
 
 	super initialize.
 	
-	oneIndividualTotalBiomass := 0.
 	shellfishAge := 41. "according to the function a shellfish of 3mm is 41 days old"
-	shellfishSize := 3. "in mm"
-	
-	self growBiomass.
-	self growDriedFelshWeight.
+	self shellfishSize: 3. "in mm"
 ]
 
 { #category : 'ecological methods  ' }
@@ -166,7 +162,9 @@ PannShellfishCohort >> shellfishSize [
 { #category : 'accessing' }
 PannShellfishCohort >> shellfishSize: anObject [
 
-	shellfishSize := anObject
+	shellfishSize := anObject.
+	self growBiomass.
+	self growDriedFelshWeight
 ]
 
 { #category : 'step   ' }
