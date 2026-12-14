@@ -19,25 +19,3 @@ Or execute this in a Playground (select it and press Ctrl+D, or Cmd+D on Mac):
 CMWorkspace currentOrChoose
 	installModelFrom: 'https://github.com/MiaReynaud/pann-ecological-model'
 ```
-
-### Role-Playing Game
-
-The game is on the `game` branch of the original repository. Run this in a fresh Pharo image:
-
-```st
-"Install the dev version of Cormas"
-Metacello new
-    repository: 'github://cormas/cormas:dev';
-    baseline: 'Cormas';
-    load.
-
-"Install the Pann game"
-Metacello new
-    baseline: 'PannEcolModel';
-    repository: 'github://MiaReynaud/pann-ecological-model:game';
-    onConflict: [ :e | e useIncoming ];
-    onUpgrade: [ :e | e useIncoming ];
-    onWarning: [ :e | e load ];
-    ignoreImage;
-    load
-```
