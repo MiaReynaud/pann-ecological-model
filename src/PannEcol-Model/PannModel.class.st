@@ -1,10 +1,7 @@
 Class {
 	#name : 'PannModel',
-	#superclass : 'CMAbstractModel',
+	#superclass : 'CMModel',
 	#instVars : [
-		'currentDayOfMonth',
-		'currentMonth',
-		'dayCounter',
 		'annualPopulationGrowthRate',
 		'initialNumberOfFishers',
 		'closeSare1',
@@ -13,22 +10,17 @@ Class {
 		'closureDurationSare1',
 		'closureDurationSare2',
 		'closureDurationSare3',
-		'biologicalRestEnabled',
-		'biologicalRestStartMonth',
-		'biologicalRestDuration',
 		'seedingEnabled',
 		'seedingSourceSareId',
 		'seedingDestinationSareId',
-		'seedingPending',
-		'seedingActive',
-		'seedingExecutionDay',
 		'totalEarnings',
 		'shellfishGrowthRate',
 		'recruitmentRateMultiplier',
 		'naturalDeathRate',
 		'totalFisheableArea',
 		'numberOfFishersToAdd',
-		'todayTotalEarnings'
+		'todayTotalEarnings',
+		'calendar'
 	],
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
@@ -40,29 +32,11 @@ PannModel class >> modelName [
 	^ 'Pann'
 ]
 
-{ #category : 'accessing' }
-PannModel class >> prefix [
-
-	^ 'PE'
-]
-
-{ #category : 'init  ' }
-PannModel >> addFishers [
-
-	self
-		create: initialNumberOfFishers 
-		randomlyLocatedEntitiesOfClass: PannFisher
-		constrainedBy: [ :aCell | aCell state = #village ]
-]
-
 { #category : 'init  ' }
 PannModel >> addShellfishes [
 
-
-	(self cells select: [ :c | c state = #mudflat ]) do: [ :cell |
-		 self newEntity: PannShellfishPopulation locatedAt: cell].
-	
-
+	self mudflatCells do: [ :cell |
+		(self newEntity: PannShellfishPopulation locatedAt: cell) calendar: calendar ]
 ]
 
 { #category : 'social - population growth' }
@@ -80,46 +54,20 @@ PannModel >> annualPopulationGrowthRate: aValue [
 
 { #category : 'social - population growth' }
 PannModel >> applyAnnualPopulationGrowth [
-    | currentPopulation newPopulation numberOfNewFishersToCreate |
 
-    currentPopulation := self numberOfFishers.
+	| currentPopulation newPopulation |
+	currentPopulation := self numberOfFishers.
+	newPopulation := (currentPopulation * (1 + self annualPopulationGrowthRate)) rounded.
 
-    newPopulation :=
-        (currentPopulation
-            * (1 + self annualPopulationGrowthRate))
-            rounded.
-
-    numberOfNewFishersToCreate := newPopulation - currentPopulation.
-
-    numberOfNewFishersToCreate > 0
-        ifTrue: [
-            self createNewFishers: numberOfNewFishersToCreate
-        ].
-]
-
-{ #category : 'social - population growth' }
-PannModel >> applyAnnualPopulationGrowthIfNeeded [
-    currentMonth = 1
-        ifTrue: [
-            currentDayOfMonth = 1
-                ifTrue: [
-                    self applyAnnualPopulationGrowth
-                ]
-        ].
+	self createNewFishers: newPopulation - currentPopulation
 ]
 
 { #category : 'management - closure' }
 PannModel >> applyClosureForSareId: anId [
 
-    | sare |
-
-    sare := (self @@ PannSare)
-        detect: [ :each | each id = anId ]
-        ifNone: [ ^ self ].
-
-    sare isClosed ifTrue: [ ^ self ].
-
-    sare closeAtDay: dayCounter.
+	| sare |
+	sare := self sareForId: anId ifNone: [ ^ self ].
+	sare isClosed ifFalse: [ sare closeAtDay: calendar dayCounter ]
 ]
 
 { #category : 'management - closure' }
@@ -152,212 +100,358 @@ PannModel >> applyStatesFromMatrix: aMatrix [
 				value = 3 ifTrue: [ cell beMangrove ] ] ].
 ]
 
-{ #category : 'probes ' }
-PannModel >> averageDailyEarningsOfCurrentTimeStepProbe [
+{ #category : 'charts' }
+PannModel >> areaOf: aProbe label: aString color: aColor [
+	"The values of aProbe at each step, as an area"
 
-   <probeNamed: 'Evolution of average daily earnings' color: '0000FF'>
-
-    | result |
-
-    self currentTimeStep = 0 ifTrue: [ ^ 0 ].
-    self numberOfFishers = 0 ifTrue: [ ^ 0 ].
-
-    result :=
-        ((todayTotalEarnings ifNil: [ 0 ])
-            / self numberOfFishers) asFloat.
-
-    ^ result rounded
+	^ CMAreaSeries new
+		  x: #currentTimeStep y: aProbe;
+		  label: aString;
+		  color: aColor;
+		  yourself
 ]
 
 { #category : 'probes ' }
-PannModel >> averageDailyEarningsProbe [
+PannModel >> averageDailyEarnings [
 
-<probeNamed: 'Average daily earnings' color: '0000FF'>
+	<probe>
+	self currentTimeStep = 0 ifTrue: [ ^ 0 ].
+	self numberOfFishers = 0 ifTrue: [ ^ 0 ].
 
-	| result |
-
-	(self currentTimeStep = 0) ifTrue: [ ^ 0 ].
-	(self numberOfFishers = 0) ifTrue: [ ^ 0 ].
-    
-   result := (totalEarnings / self numberOfFishers / self currentTimeStep) asFloat.
-
-	^ result rounded
+	^ (totalEarnings / self numberOfFishers / self currentTimeStep) asFloat rounded
 ]
 
 { #category : 'probes ' }
-PannModel >> averageNumberOfCohortsProbe [ 
+PannModel >> averageDailyEarningsOfCurrentTimeStep [
 
-	<probeNamed: 'Average number of cohorts' color: '00B44C'>
-	
-    | pops result |
+	<probe>
+	self currentTimeStep = 0 ifTrue: [ ^ 0 ].
+	self numberOfFishers = 0 ifTrue: [ ^ 0 ].
 
-    pops := self @@ PannShellfishPopulation.
-    result := (pops collect: [:pop | pop averageNumberOfCohortsProbe]) average.
-
-	^ result roundTo: 0.1
+	^ (todayTotalEarnings / self numberOfFishers) asFloat rounded
 ]
 
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestDuration [
-    <parameterIntegerDefault: 4>
-    ^ biologicalRestDuration
-]
+{ #category : 'probes ' }
+PannModel >> averageNumberOfCohorts [
 
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestDuration: anObject [
-
-	biologicalRestDuration := anObject
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestEnabled [
-    <parameterBooleanDefault: true>
-
-    ^ biologicalRestEnabled
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestEnabled: anObject [
-
-	biologicalRestEnabled := anObject
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestEndMonth [
-    | endMonth |
-
-    endMonth :=
-        self biologicalRestStartMonth
-            + self biologicalRestDuration
-            - 1.
-
-    ^ endMonth > 12
-        ifTrue: [ endMonth - 12 ]
-        ifFalse: [ endMonth ]
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestStartMonth [
-    <parameterIntegerDefault: 7>
-
-    ^ biologicalRestStartMonth
-]
-
-{ #category : 'management - biological resting period' }
-PannModel >> biologicalRestStartMonth: anObject [
-
-	biologicalRestStartMonth := anObject
+	<probe>
+	^ (self populations collect: [ :pop | pop numberOfCohorts ]) average roundTo: 0.1
 ]
 
 { #category : 'init 30x30 cells grid' }
 PannModel >> buildSareOf30x30CellsGrid [
-	
-	self releaseAggregateType: PannSare .
-	self
-		createAggregates: PannSare 
-		from: PannPlot
-		verifying: [ :aCell | aCell isMudflat ]
-		minimumSize: 1.
-		
-	(self @@ PannSare) do: [ :agg | "self spaceModel meanCompactness: PannSare"
-		agg initNeighbourhood ].
-	
-	self initialiseSareAttributesOf30x30CellsGrid .
-	
+
+	self buildSares.
+	self initialiseSareAttributesOf30x30CellsGrid
 ]
 
 { #category : 'init 70x70 cells grid' }
 PannModel >> buildSareOf70x70CellsGrid [
-	
-	self releaseAggregateType: PannSare .
-	self
-		createAggregates: PannSare 
-		from: PannPlot
-		verifying: [ :aCell | aCell isMudflat ]
-		minimumSize: 1.
-		
-	(self @@ PannSare) do: [ :agg | "self spaceModel meanCompactness: PannSare"
-		agg initNeighbourhood ].
-	
-	self initialiseSareAttributesOf70x70CellsGrid .
-	
+
+	self buildSares.
+	self initialiseSareAttributesOf70x70CellsGrid
 ]
 
 { #category : 'init game grid' }
 PannModel >> buildSareOfGameGrid [
-	
-	self releaseAggregateType: PannSare .
-	self
-		createAggregates: PannSare 
-		from: PannPlot
-		verifying: [ :aCell | aCell isMudflat ]
-		minimumSize: 1.
-		
-	(self @@ PannSare) do: [ :agg | "self spaceModel meanCompactness: PannSare"
-		agg initNeighbourhood ].
-	
-	self initialiseSareAttributesOfGameGrid .
-	
+
+	self buildSares.
+	self initialiseSareAttributesOfGameGrid
 ]
 
 { #category : 'init single cell grid' }
 PannModel >> buildSareOfSingleCellGrid [
-	
-	self releaseAggregateType: PannSare .
-	self
-		createAggregates: PannSare 
-		from: PannPlot
-		verifying: [ :aCell | aCell isMudflat ]
-		minimumSize: 1.
-		
-	(self @@ PannSare) do: [ :agg | "self spaceModel meanCompactness: PannSare"
-		agg initNeighbourhood ].
-	
-	self initialiseSareAttributesOfSingleCellGrid.
-	
+
+	self buildSares.
+	self initialiseSareAttributesOfSingleCellGrid
 ]
 
 { #category : 'init single cell with village grid' }
 PannModel >> buildSareOfSingleCellWithVillageGrid [
-	
-	self releaseAggregateType: PannSare .
-	self
-		createAggregates: PannSare 
-		from: PannPlot
-		verifying: [ :aCell | aCell isMudflat ]
-		minimumSize: 1.
-		
-	(self @@ PannSare) do: [ :agg | "self spaceModel meanCompactness: PannSare"
-		agg initNeighbourhood ].
-	
-	self initialiseSareAttributesOfSingleCellWithVillageGrid.
-	
+
+	self buildSares.
+	self initialiseSareAttributesOfSingleCellWithVillageGrid
 ]
 
 { #category : 'init single sare grid' }
 PannModel >> buildSareOfSingleSareGrid [
-	
-	self releaseAggregateType: PannSare .
+
+	self buildSares.
+	self initialiseSareAttributesOfSingleSareGrid
+]
+
+{ #category : 'init  ' }
+PannModel >> buildSares [
+	"Group the connected mudflat cells into sares. Each grid then gives its sares their attributes"
+
+	self releaseAggregateType: PannSare.
 	self
-		createAggregates: PannSare 
+		createAggregates: PannSare
 		from: PannPlot
 		verifying: [ :aCell | aCell isMudflat ]
 		minimumSize: 1.
-		
-	(self @@ PannSare) do: [ :agg | "self spaceModel meanCompactness: PannSare"
-		agg initNeighbourhood ].
-	
-	self initialiseSareAttributesOfSingleSareGrid.
-	
+
+	self sares do: [ :sare | sare initNeighbourhood ]
 ]
 
-{ #category : 'management - seeding' }
-PannModel >> checkForSeedingRequest [
+{ #category : 'probes' }
+PannModel >> catchInKgFromSareId: anId [
+	"0 when the grid has no such mudflat"
 
-    self seedingEnabled
-        ifTrue: [
-            seedingPending := true
-        ].
+	| sare |
+	sare := self sareForId: anId ifNone: [ ^ 0 ].
+	^ sare catchInKg
+]
+
+{ #category : 'probes' }
+PannModel >> catchInKgSare1 [
+
+	<probe>
+	^ self catchInKgFromSareId: 1
+]
+
+{ #category : 'probes' }
+PannModel >> catchInKgSare2 [
+
+	<probe>
+	^ self catchInKgFromSareId: 2
+]
+
+{ #category : 'probes' }
+PannModel >> catchInKgSare3 [
+
+	<probe>
+	^ self catchInKgFromSareId: 3
+]
+
+{ #category : 'charts' }
+PannModel >> chartAvailableBiomass [
+	"How much shellfish is there on all the mudflats?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Total available biomass';
+		  lineX: #currentTimeStep y: #totalAvailableFreshBiomass;
+		  yTitle: 'Fresh biomass (g)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartCatch [
+	"How much do all the fishers catch each day?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Catch of all the fishers';
+		  lineX: #currentTimeStep y: #freshBiomassOfExtractedShellfish;
+		  yTitle: 'Fresh biomass (g/day)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartCatchByMudflat [
+	"How much do the fishers take from each mudflat, day after day?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Daily catch from each mudflat';
+		  add: (self areaOf: #catchInKgSare1 label: 'Mudflat 1' color: self mudflat1Color);
+		  add: (self areaOf: #catchInKgSare2 label: 'Mudflat 2' color: self mudflat2Color);
+		  add: (self areaOf: #catchInKgSare3 label: 'Mudflat 3' color: self mudflat3Color);
+		  xTitle: 'Day';
+		  yTitle: 'Fresh weight (kg)';
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartEarnings [
+	"How much does a fisher earn per day, today and on average since the start?"
+
+	<chart>
+	| today sinceStart |
+	today := CMLineSeries new
+		         x: #currentTimeStep
+		         y: #averageDailyEarningsOfCurrentTimeStep;
+		         label: 'Today';
+		         yourself.
+	sinceStart := CMLineSeries new
+		              x: #currentTimeStep y: #averageDailyEarnings;
+		              label: 'Average since the start';
+		              yourself.
+	^ CMChart new
+		  title: 'Average daily earnings of a fisher';
+		  add: today;
+		  add: sinceStart;
+		  yTitle: 'Earnings (FCFA)';
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartEarningsByPlace [
+	"Where does a day of work pay the most?"
+
+	<chart>
+	| fishers |
+	fishers := CMBoxSeries new
+		           x: #place y: #earnings ofAll: PannFisher;
+		           color: PannFisher earningsColor;
+		           yourself.
+	^ CMChart new
+		  title: 'What a day pays in each place';
+		  add: fishers;
+		  lineAtY: 500 label: '';
+		  xTitle: 'Dashed line: the wage of a day in the village';
+		  yTitle: 'Earnings of a day (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartEarningsByProfile [
+	"Which profile of fisher earns the most?"
+
+	<chart>
+	| fishers |
+	fishers := CMBoxSeries new
+		           x: #profileName y: #averageEarnings ofAll: PannFisher;
+		           color: PannFisher earningsColor;
+		           atShownStep;
+		           yourself.
+	^ CMChart new
+		  title: 'Average daily earnings of each profile';
+		  add: fishers;
+		  yTitle: 'Earnings per day (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartGrowth [
+	"How long does each generation of shellfish grow before it can be fished?"
+
+	<chart>
+	| cohorts |
+	cohorts := CMLineSeries new
+		           x: #currentTimeStep
+		           y: #shellfishSize
+		           ofAll: PannShellfishCohort;
+		           color: PannSare mediumShellfishColor;
+		           yourself.
+	^ CMChart new
+		  title: 'The growth of each generation';
+		  add: cohorts;
+		  lineAtY: PannFisher minShellfishSize label: '' color: CMColor red;
+		  xTitle: 'Day';
+		  yTitle: 'Size (mm), fished from the red line';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartInequality [
+	"Do all the fishers earn about the same, or do some earn much more than others?"
+
+	<chart>
+	| fishers |
+	fishers := CMHistogramSeries new
+		           x: #averageEarnings ofAll: PannFisher;
+		           color: PannFisher earningsColor;
+		           atShownStep;
+		           yourself.
+	^ CMChart new
+		  title: 'How earnings are spread among the fishers';
+		  add: fishers;
+		  xTitle: 'Average earnings per day (FCFA)';
+		  yTitle: 'Fishers';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartNumberOfFishers [
+	"How does the number of fishers grow?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Number of fishers';
+		  lineX: #currentTimeStep y: #numberOfFishers;
+		  yTitle: 'Fishers';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartPlaces [
+	"Where do the fishers spend their days?"
+
+	<chart>
+	| fishers |
+	fishers := CMAreaSeries new
+		           x: #currentTimeStep y: #place ofAll: PannFisher;
+		           category: 'Mudflat 1' color: self mudflat1Color;
+		           category: 'Mudflat 2' color: self mudflat2Color;
+		           category: 'Mudflat 3' color: self mudflat3Color;
+		           category: 'Village'
+		           color: (Color fromHexString: 'E4DFD6');
+		           yourself.
+	^ CMChart new
+		  title: 'Where the fishers spend the day';
+		  add: fishers;
+		  xTitle: 'Day';
+		  yTitle: 'Fishers';
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartProfilesByPlace [
+	"Which fishers are on each mudflat at the shown step?"
+
+	<chart>
+	| fishers |
+	fishers := CMBarSeries new
+		           x: #place y: #profileName ofAll: PannFisher;
+		           atShownStep;
+		           yourself.
+	PannFisherProfile subclasses do: [ :each |
+			| profile |
+			profile := each new.
+			fishers category: profile name color: profile color ].
+	^ CMChart new
+		  title: 'Who is where at the shown step';
+		  add: fishers;
+		  yTitle: 'Fishers';
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartShellfishDensity [
+	"How does the stock of each mudflat change?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Shellfish density';
+		  add: (self lineOf: #shellfishDensitySare1 label: 'Mudflat 1' color: self mudflat1Color);
+		  add: (self lineOf: #shellfishDensitySare2 label: 'Mudflat 2' color: self mudflat2Color);
+		  add: (self lineOf: #shellfishDensitySare3 label: 'Mudflat 3' color: self mudflat3Color);
+		  yTitle: 'Density (ind/m²)';
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartStockBySize [
+	"How do the shellfish born in December grow up, and how many are left when they are large?"
+
+	<chart>
+	^ CMChart new
+		  title: 'The stock by size';
+		  add: (self areaOf: #millionsOfLargeShellfish label: '25 mm and more' color: PannSare largeShellfishColor);
+		  add: (self areaOf: #millionsOfMediumShellfish label: '15 to 24 mm' color: PannSare mediumShellfishColor);
+		  add: (self areaOf: #millionsOfSmallShellfish label: 'Under 15 mm' color: PannSare smallShellfishColor);
+		  xTitle: 'Day';
+		  yTitle: 'Millions of shellfish';
+		  yourself
 ]
 
 { #category : 'management - closure' }
@@ -455,63 +549,46 @@ PannModel >> cohorts [
 ]
 
 { #category : 'social - population growth' }
-PannModel >> createNewFishers: aValue [
+PannModel >> createNewFishers: aNumber [
+	"Create aNumber fishers on village cells and give them the calendar, and the mudflats and village cells they work on. A grid without village has no fishers"
 
- aValue > 0
-        ifTrue: [
-            self
-                create: aValue
-                randomlyLocatedEntitiesOfClass: PannFisher
-                constrainedBy: [ :aCell | aCell state = #village ]
-        ].
-]
+	| villageCells fishers |
+	aNumber > 0 ifFalse: [ ^ self ].
+	villageCells := self villageCells.
+	villageCells ifEmpty: [ ^ self ].
 
-{ #category : 'accessing' }
-PannModel >> currentDayOfMonth [
+	fishers := self
+		create: aNumber
+		randomlyLocatedEntitiesOfClass: PannFisher
+		constrainedBy: [ :aCell | aCell isVillage ].
 
-	^ currentDayOfMonth
-]
-
-{ #category : 'accessing' }
-PannModel >> currentMonth [
-
-	^ currentMonth
+	fishers do: [ :fisher |
+		fisher
+			calendar: calendar;
+			sares: self sares;
+			villageCells: villageCells ]
 ]
 
 { #category : 'time   ' }
 PannModel >> dayCounter [
 
-	^ dayCounter
+	^ calendar dayCounter
 ]
 
 { #category : 'probes ' }
-PannModel >> densityOfShellfishInFirstCohortProbe [
+PannModel >> densityOfShellfishInFirstCohort [
 
-<probeNamed: 'Density of shellfish in the first cohort of the first population (ind/m²)' color: 'B784FF'>
-    
-    | cohorts result |
-    cohorts := (self @@ PannShellfishCohort).
- 
- 	result := cohorts
-        ifEmpty: [ 0 ]
-        ifNotEmpty: [ cohorts first shellfishDensity ].
-
-	^result roundTo: 0.01
+	<probe>
+	self cohorts ifEmpty: [ ^ 0 ].
+	^ self cohorts first shellfishDensity roundTo: 0.01
 ]
 
 { #category : 'probes ' }
-PannModel >> densityOfShellfishInFirstPopulationProbe [
+PannModel >> densityOfShellfishInFirstPopulation [
 
-<probeNamed: 'Density of shellfish in the first population ind/m²' color: 'F3A5FF'>
-    
-    | population result |
-    population := (self @@ PannShellfishPopulation ).
- 
- 	result := population 
-        ifEmpty: [ 0 ]
-        ifNotEmpty: [ population first densityOfShellfishes ].
-
-	^result roundTo: 0.01
+	<probe>
+	self populations ifEmpty: [ ^ 0 ].
+	^ self populations first densityOfShellfishes roundTo: 0.01
 ]
 
 { #category : 'accessing' }
@@ -521,16 +598,10 @@ PannModel >> fishers [
 ]
 
 { #category : 'probes ' }
-PannModel >> freshBiomassOfExtractedShellfishProbe [
+PannModel >> freshBiomassOfExtractedShellfish [
 
-<probeNamed: ' Fresh biomass extracted today by all the fishers (g)' color: 'CC2E85'>
-    
-    | fishers result |
-    fishers := self @@ PannFisher.
-
-    result := fishers sum: [ :f | f freshBiomassOfExtractedShellfishToday ifNil: [ 0 ] ].
-
-	^result roundTo: 0.01
+	<probe>
+	^ (self fishers sum: #freshBiomassOfExtractedShellfishToday) roundTo: 0.01
 ]
 
 { #category : 'init 30x30 cells grid' }
@@ -539,9 +610,7 @@ PannModel >> init30x30CellsGrid [
 
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -552,10 +621,10 @@ PannModel >> init30x30CellsGrid [
 		
  	self applyStatesFromMatrix: self stateMatrixOf30x30CellsGrid .
 	
-		self buildSareOf30x30CellsGrid.
-		self addShellfishes.	
-		self setCellAreaFromTotalFishableArea.
-		self addFishers.
+	self buildSareOf30x30CellsGrid.
+	self addShellfishes.	
+	self setCellAreaFromTotalFishableArea.
+	self createNewFishers: initialNumberOfFishers
 
 ]
 
@@ -565,9 +634,7 @@ PannModel >> init70x70CellsGrid [
 
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -578,11 +645,18 @@ PannModel >> init70x70CellsGrid [
 		
  	self applyStatesFromMatrix: self stateMatrixOf70x70CellsGrid .
 		
-		self buildSareOf70x70CellsGrid.
-		self addShellfishes.	
-		self setCellAreaFromTotalFishableArea.
-		self addFishers.
+	self buildSareOf70x70CellsGrid.
+	self addShellfishes.	
+	self setCellAreaFromTotalFishableArea.
+	self createNewFishers: initialNumberOfFishers
 
+]
+
+{ #category : 'init  ' }
+PannModel >> initCommon [
+	"A method that will be run by all init methods. It does not have the <init> pragma because it is not a standalone init method and can not be used to initialize the simulation on its own"
+	
+	calendar := self newEntity: PannCalendar
 ]
 
 { #category : 'init game grid' }
@@ -590,15 +664,10 @@ PannModel >> initGameGrid [
 	"This method is used to define the initial environment of a simulation. It will be executed once when the simulation is initialized."
 
 	<init>
+	<perspective: #perspectiveFishers>
 	
+	self initCommon.
 	self makeAgentsScatteredInCells.
-	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
-	
-	"managment init"
-	seedingExecutionDay := -1.
 	
 	"create grid"
 	self
@@ -612,8 +681,7 @@ PannModel >> initGameGrid [
 	self buildSareOfGameGrid.
 	self addShellfishes.
 	self setCellAreaFromTotalFishableArea.
-	self addFishers.
-
+	self createNewFishers: initialNumberOfFishers
 ]
 
 { #category : 'init single cell grid' }
@@ -622,9 +690,7 @@ PannModel >> initSingleCellGrid [
 
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -646,9 +712,7 @@ PannModel >> initSingleCellWithVillageGrid [
 
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -659,10 +723,10 @@ PannModel >> initSingleCellWithVillageGrid [
 		
  	self applyStatesFromMatrix: self stateMatrixOfSingleCellWithVillageGrid.
 	
-		self buildSareOfSingleCellWithVillageGrid. 
-		self addShellfishes.	
-		self setCellAreaFromTotalFishableArea.
-		self addFishers.
+	self buildSareOfSingleCellWithVillageGrid. 
+	self addShellfishes.	
+	self setCellAreaFromTotalFishableArea.
+	self createNewFishers: initialNumberOfFishers
 
 ]
 
@@ -672,9 +736,7 @@ PannModel >> initSingleSareGrid [
 	
 	<init>
 	
-	currentDayOfMonth := 1.
-	currentMonth := 11. "simulation starts in nov"
-	dayCounter  := 0.
+	self initCommon.
 	
 	"create grid"
 	self
@@ -685,10 +747,10 @@ PannModel >> initSingleSareGrid [
 		
  	self applyStatesFromMatrix: self stateMatrixOfSingleSareGrid.
 	
-		self buildSareOfSingleSareGrid. 
-		self addShellfishes.	
-		self setCellAreaFromTotalFishableArea.
-		self addFishers.
+	self buildSareOfSingleSareGrid. 
+	self addShellfishes.	
+	self setCellAreaFromTotalFishableArea.
+	self createNewFishers: initialNumberOfFishers.
 
 ]
 
@@ -708,125 +770,55 @@ PannModel >> initialNumberOfFishers: aValue [
 { #category : 'init 30x30 cells grid' }
 PannModel >> initialiseSareAttributesOf30x30CellsGrid [
 
-	| sare |
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 1]. 
-	sare name: '1'.
-	sare recruitCapacity: 100 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 2]. 
-	sare name: '2'.
-	sare recruitCapacity: 40 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 3]. 
-	sare name: '3'.
-	sare recruitCapacity: 10 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
-
+	self initialiseThreeSares
 ]
 
 { #category : 'init 70x70 cells grid' }
 PannModel >> initialiseSareAttributesOf70x70CellsGrid [
 
-	| sare |
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 1]. 
-	sare name: '1'.
-	sare recruitCapacity: 100 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 2]. 
-	sare name: '2'.
-	sare recruitCapacity: 40 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 3]. 
-	sare name: '3'.
-	sare recruitCapacity: 10 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
-	
+	self initialiseThreeSares
 ]
 
 { #category : 'init game grid' }
 PannModel >> initialiseSareAttributesOfGameGrid [
 
-	| sares sare |
-	
-	sares := self @@ PannSare.
-	
-	sare := sares first. 
-	sare name: '1'.
-	sare recruitCapacity: 100 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
-	
-	sare := sares second. 
-	sare name: '2'.
-	sare recruitCapacity: 40 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
-	
-	sare := sares third. 
-	sare name: '3'.
-	sare recruitCapacity: 10 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
+	self initialiseThreeSares
 ]
 
 { #category : 'init single cell grid' }
 PannModel >> initialiseSareAttributesOfSingleCellGrid [
 
-	| sare |
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 1]. 
-	sare name: 'amacala 1'.
-	sare recruitCapacity: 50 * recruitmentRateMultiplier.
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
+	self initialiseSareId: 1 name: 'amacala 1'
 ]
 
 { #category : 'init single cell with village grid' }
 PannModel >> initialiseSareAttributesOfSingleCellWithVillageGrid [
 
-	| sare |
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 1]. 
-	sare name: 'amacala 1'.
-	sare recruitCapacity: 50 * recruitmentRateMultiplier. 
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
+	self initialiseSareId: 1 name: 'amacala 1'
 ]
 
 { #category : 'init single sare grid' }
 PannModel >> initialiseSareAttributesOfSingleSareGrid [
 
-	| sare |
-	
-	sare := ( self @@ PannSare ) detect: [ :each | each id = 1]. 
-	sare name: 'amacala 1'.
-	sare recruitCapacity: 50 * recruitmentRateMultiplier.
-	sare naturalDeathRate: naturalDeathRate.
-	sare growthRate: shellfishGrowthRate.
-	sare maxShellfishLength: 38.
+	self initialiseSareId: 1 name: 'amacala 1'
+]
+
+{ #category : 'init  ' }
+PannModel >> initialiseSareId: anId name: aString [
+
+	(self sareForId: anId)
+		name: aString;
+		recruitCapacity: (self recruitCapacityForSareId: anId) * recruitmentRateMultiplier;
+		naturalDeathRate: naturalDeathRate;
+		growthRate: shellfishGrowthRate;
+		maxShellfishLength: 38
+]
+
+{ #category : 'init  ' }
+PannModel >> initialiseThreeSares [
+	"Give their attributes to the three sares of the large grids, named '1', '2' and '3'"
+
+	1 to: 3 do: [ :id | self initialiseSareId: id name: id asString ]
 ]
 
 { #category : 'initialization' }
@@ -834,34 +826,89 @@ PannModel >> initialize [
 
 	super initialize. 
 	
-	seedingPending := false.
-	seedingActive := false.
 	totalEarnings := 0.
 	todayTotalEarnings := 0.
 ]
 
-{ #category : 'management - biological resting period' }
-PannModel >> isFishingPeriod [
-    | restStart restEnd |
+{ #category : 'management - closure' }
+PannModel >> isClosureOver: aSare [
+	"aSare is closed, and the duration of its closure has passed"
 
-    restStart := self biologicalRestStartMonth.
-    restEnd := self biologicalRestEndMonth.
+	aSare isClosed ifFalse: [ ^ false ].
+	^ self dayCounter >= (aSare closureStartDay + (self closureDurationForSareId: aSare id))
+]
 
-    restStart <= restEnd
-        ifTrue: [
-            ^ (currentMonth < restStart)
-                or: [ currentMonth > restEnd ]
-        ]
-        ifFalse: [
-            ^ (currentMonth > restEnd)
-                and: [ currentMonth < restStart ]
-        ]
+{ #category : 'management - seeding' }
+PannModel >> isSeedingDay [
+	"Seeding was requested and today is the first day when it can be done: fishing is allowed and the source mudflat is open"
+
+	| source |
+	self seedingEnabled ifFalse: [ ^ false ].
+	calendar isFishingPeriod ifFalse: [ ^ false ].
+
+	source := self sareForId: self seedingSourceSareId.
+	source = (self sareForId: self seedingDestinationSareId) ifTrue: [ ^ false ].
+
+	^ source isClosed not
+]
+
+{ #category : 'charts' }
+PannModel >> lineOf: aProbe label: aString color: aColor [
+	"The values of aProbe at each step, as a line"
+
+	^ CMLineSeries new
+		  x: #currentTimeStep y: aProbe;
+		  label: aString;
+		  color: aColor;
+		  yourself
+]
+
+{ #category : 'probes' }
+PannModel >> millionsOfLargeShellfish [
+	"25 mm and more"
+
+	<probe>
+	^ self sares sum: #millionsOfLargeShellfish
+]
+
+{ #category : 'probes' }
+PannModel >> millionsOfMediumShellfish [
+	"From 15 to 24 mm"
+
+	<probe>
+	^ self sares sum: #millionsOfMediumShellfish
+]
+
+{ #category : 'probes' }
+PannModel >> millionsOfSmallShellfish [
+	"Under 15 mm"
+
+	<probe>
+	^ self sares sum: #millionsOfSmallShellfish
+]
+
+{ #category : 'charts' }
+PannModel >> mudflat1Color [
+
+	^ CMColor orange
+]
+
+{ #category : 'charts' }
+PannModel >> mudflat2Color [
+
+	^ CMColor purple
+]
+
+{ #category : 'charts' }
+PannModel >> mudflat3Color [
+
+	^ CMColor tiffanyBlue
 ]
 
 { #category : 'accessing' }
-PannModel >> mudflats [
+PannModel >> mudflatCells [
 
-	^ self cells select: [ :each | each isMudflat ]
+	^ self cells select: [ :cell | cell isMudflat ]
 ]
 
 { #category : 'ecol - natural mortality' }
@@ -874,34 +921,23 @@ PannModel >> naturalDeathRate [
 { #category : 'ecol - natural mortality' }
 PannModel >> naturalDeathRate: aValue [
 
-	naturalDeathRate := aValue
+	naturalDeathRate := aValue.
+	
+	self updateSareBiologicalParameters.
 ]
 
 { #category : 'probes ' }
-PannModel >> numberOfExtractedShellfishProbe [
+PannModel >> numberOfExtractedShellfish [
 
-<probeNamed: 'Number of extracted shellfish' color: '00FFF3'>
-    
-    | fishers result |
-    fishers := self @@ PannFisher.
-
-    result := fishers sum: [ :f | f numberOfExtractedShellfishToday ifNil: [ 0 ] ].
-
-	^result rounded
+	<probe>
+	^ (self fishers sum: #numberOfExtractedShellfishToday) rounded
 ]
 
-{ #category : 'social - population growth' }
+{ #category : 'probes ' }
 PannModel >> numberOfFishers [
 
-    ^ (self @@ PannFisher) size
-]
-
-{ #category : 'probes ' }
-PannModel >> numberOfFishersProbe [
-
-	<probeNamed: 'Number of fishers' color: '00B44C'>
-	
-    ^ self numberOfFishers
+	<probe>
+	^ self fishers size
 ]
 
 { #category : 'social - add fishers' }
@@ -917,39 +953,69 @@ PannModel >> numberOfFishersToAdd: aValue [
 ]
 
 { #category : 'probes ' }
-PannModel >> numberOfShellfishInFirstCohortProbe [
+PannModel >> numberOfShellfishInFirstCohort [
 
-<probeNamed: 'Number of shellfish in the first cohort of the first population' color: '0000FF'>
-    
-    | cohorts result |
-    cohorts := (self @@ PannShellfishCohort).
- 
- 	result := cohorts
-        ifEmpty: [ 0 ]
-        ifNotEmpty: [ cohorts first numberOfShellfishes ].
-
-	^ result rounded
+	<probe>
+	self cohorts ifEmpty: [ ^ 0 ].
+	^ self cohorts first numberOfShellfishes rounded
 ]
 
 { #category : 'probes ' }
-PannModel >> numberOfShellfishInFirstPopulationProbe [
+PannModel >> numberOfShellfishInFirstPopulation [
 
-<probeNamed: 'Number of shellfish in the first population' color: 'E67E22'>
-    
-    | population result |
-    population := (self @@ PannShellfishPopulation ).
- 
- 	result := population 
-        ifEmpty: [ 0 ]
-        ifNotEmpty: [ population first numberOfShellfishes ].
+	<probe>
+	self populations ifEmpty: [ ^ 0 ].
+	^ self populations first numberOfShellfishes rounded
+]
 
-	^result rounded
+{ #category : 'perspectives' }
+PannModel >> perspectiveFishers [
+	"Who is fishing today, and who works in the village?"
+
+	<perspective>
+	^ CMPerspective new
+		  show: PannPlot as: #aspectDefault:;
+		  show: PannFisher as: #aspectImageFisher:;
+		  yourself
+]
+
+{ #category : 'perspectives' }
+PannModel >> perspectiveProfiles [
+	"Where do the fishers of each profile go?"
+
+	<perspective>
+	^ CMPerspective new
+		  show: PannPlot as: #aspectDefault:;
+		  show: PannFisher as: #aspectProfile:;
+		  yourself
+]
+
+{ #category : 'perspectives' }
+PannModel >> perspectiveStock [
+	"Where are the shellfish?"
+
+	<perspective>
+	^ CMPerspective new
+		  show: PannPlot as: #aspectDensityOfPopulationWithCohortDetail:;
+		  hide: PannFisher;
+		  yourself
 ]
 
 { #category : 'accessing' }
 PannModel >> populations [
 
 	^ self @@ PannShellfishPopulation
+]
+
+{ #category : 'ecol - recruitment rate' }
+PannModel >> recruitCapacityForSareId: anId [
+	"In individuals per m², before the multiplier is applied. The grids with only one sare have their own value"
+
+	self sares size = 1 ifTrue: [ ^ 50 ].
+
+	anId = 1 ifTrue: [ ^ 100 ].
+	anId = 2 ifTrue: [ ^ 40 ].
+	^ 10
 ]
 
 { #category : 'ecol - recruitment rate' }
@@ -967,6 +1033,20 @@ PannModel >> recruitmentRateMultiplier: aValue [
 	self updateSareBiologicalParameters.
 ]
 
+{ #category : 'accessing' }
+PannModel >> sareForId: anId [
+
+	^ self
+		  sareForId: anId
+		  ifNone: [ self error: 'There is no sare with id: ' , anId asString ]
+]
+
+{ #category : 'accessing' }
+PannModel >> sareForId: anId ifNone: aBlock [
+
+	^ self sares detect: [ :each | each id = anId ] ifNone: aBlock
+]
+
 { #category : 'init  ' }
 PannModel >> sareNamed: aString [
 "to access a sare by his name"
@@ -980,32 +1060,18 @@ PannModel >> sares [
 	^ self @@ PannSare
 ]
 
-{ #category : 'collect data' }
-PannModel >> saveCellDataToCsv [
-    | folder file |
-     "Provide the path to a folder where you want to save your data"
-    folder := 'D:\data_pann' asFileReference.
-
-   "If your folder does not exist, it will be created"
-    folder ensureCreateDirectory.
-    
-    self cells
-        select: [ :each | each isMudflat ]
-        thenDo: [ :each |
-            file := folder / ('data-mudflat', each id asString, '.csv').
-            each saveDataToCsv: file ].
-]
-
 { #category : 'management - seeding' }
-PannModel >> seedingActive [
-	
-	^ seedingActive
-]
+PannModel >> seed [
+	"All fishers transfer their catch of the day from the source to the destination mudflat. The request is then switched off, so that seeding happens only once"
 
-{ #category : 'management - seeding' }
-PannModel >> seedingActive: anObject [
+	| source destination |
+	source := self sareForId: self seedingSourceSareId.
+	destination := self sareForId: self seedingDestinationSareId.
 
-	seedingActive := anObject
+	self askAll: PannFisher toDo: [ :fisher |
+		fisher seedFrom: source to: destination ].
+
+	self seedingEnabled: false
 ]
 
 { #category : 'management - seeding' }
@@ -1035,37 +1101,6 @@ PannModel >> seedingEnabled: aBoolean [
 ]
 
 { #category : 'management - seeding' }
-PannModel >> seedingExecutionDay [
-
-	^ seedingExecutionDay
-]
-
-{ #category : 'management - seeding' }
-PannModel >> seedingExecutionDay: anObject [
-
-	seedingExecutionDay := anObject
-]
-
-{ #category : 'management - seeding' }
-PannModel >> seedingPending [
-
-	^ seedingPending
-]
-
-{ #category : 'management - seeding' }
-PannModel >> seedingPending: anObject [
-
-	seedingPending := anObject
-]
-
-{ #category : 'management - seeding' }
-PannModel >> seedingSareForId: aSareId [
-    ^ (self @@ PannSare)
-        detect: [ :each | each id = aSareId ]
-        ifNone: [ nil ]
-]
-
-{ #category : 'management - seeding' }
 PannModel >> seedingSourceSareId [
     <parameterIntegerDefault: 0>
 
@@ -1081,19 +1116,12 @@ PannModel >> seedingSourceSareId: anInteger [
 { #category : 'init  ' }
 PannModel >> setCellAreaFromTotalFishableArea [
 
-    | mudflatCells cellArea |
+	| mudflatCells cellArea |
+	mudflatCells := self mudflatCells.
+	mudflatCells ifEmpty: [ ^ self ].
 
-    mudflatCells := self cells select: [ :cell |
-        cell isMudflat
-    ].
-
-    mudflatCells ifEmpty: [ ^ self ].
-
-    cellArea := totalFisheableArea / mudflatCells size.
-
-    mudflatCells do: [ :cell |
-        cell area: cellArea
-    ].
+	cellArea := totalFisheableArea / mudflatCells size.
+	mudflatCells do: [ :cell | cell area: cellArea ]
 ]
 
 { #category : 'management - closure' }
@@ -1116,108 +1144,33 @@ PannModel >> setCloseSareId: anId to: aBoolean [
 ]
 
 { #category : 'probes ' }
-PannModel >> shellfishDensitySare1Probe [
-    <probeNamed: 'Shellfish density - Mudflat 1 (ind/m²)' color: 'ef0018'>
+PannModel >> shellfishDensityOfSareId: anId [
+	"In individuals per m². 0 when the grid has no such mudflat"
 
-    | sare totalIndividuals totalArea result |
-
-    sare := (self @@ PannSare)
-        detect: [ :each | each id = 1 ]
-        ifNone: [ nil ].
-
-    sare ifNil: [ ^ 0 ].
-
-    totalIndividuals := 0.
-    totalArea := 0.
-
-    sare plots do: [ :cell |
-        | population |
-        population := cell shellfishPopulation.
-
-        totalArea := totalArea + cell area.
-
-        population cohorts do: [ :cohort |
-            totalIndividuals := totalIndividuals
-                + (cohort shellfishDensity * cell area)
-        ]
-    ].
-
-    totalArea = 0 ifTrue: [ ^ 0 ].
-    
-	result := totalIndividuals / totalArea.
-	
-	^result roundTo: 0.01
-
+	| sare |
+	sare := self sareForId: anId ifNone: [ ^ 0 ].
+	^ sare densityOfShellfishes roundTo: 0.01
 ]
 
 { #category : 'probes ' }
-PannModel >> shellfishDensitySare2Probe [
-    <probeNamed: 'Shellfish density - Mudflat 2 (ind/m²)' color: '00ef60'>
+PannModel >> shellfishDensitySare1 [
 
-    | sare totalIndividuals totalArea result |
-
-    sare := (self @@ PannSare)
-        detect: [ :each | each id = 2 ]
-        ifNone: [ nil ].
-
-    sare ifNil: [ ^ 0 ].
-
-    totalIndividuals := 0.
-    totalArea := 0.
-
-    sare plots do: [ :cell |
-        | population |
-        population := cell shellfishPopulation.
-
-        totalArea := totalArea + cell area.
-
-        population cohorts do: [ :cohort |
-            totalIndividuals := totalIndividuals
-                + (cohort shellfishDensity * cell area)
-        ]
-    ].
-
-    totalArea = 0 ifTrue: [ ^ 0 ].
-    
-	result := totalIndividuals / totalArea.
-	
-	^result roundTo: 0.01
-
+	<probe>
+	^ self shellfishDensityOfSareId: 1
 ]
 
 { #category : 'probes ' }
-PannModel >> shellfishDensitySare3Probe [
-    <probeNamed: 'Shellfish density - Mudflat 3 (ind/m²)' color: 'e6e600'>
+PannModel >> shellfishDensitySare2 [
 
-    | sare totalIndividuals totalArea result |
+	<probe>
+	^ self shellfishDensityOfSareId: 2
+]
 
-    sare := (self @@ PannSare)
-        detect: [ :each | each id = 3 ]
-        ifNone: [ nil ].
+{ #category : 'probes ' }
+PannModel >> shellfishDensitySare3 [
 
-    sare ifNil: [ ^ 0 ].
-
-    totalIndividuals := 0.
-    totalArea := 0.
-
-    sare plots do: [ :cell |
-        | population |
-        population := cell shellfishPopulation.
-
-        totalArea := totalArea + cell area.
-
-        population cohorts do: [ :cohort |
-            totalIndividuals := totalIndividuals
-                + (cohort shellfishDensity * cell area)
-        ]
-    ].
-
-    totalArea = 0 ifTrue: [ ^ 0 ].
-    
-	result := totalIndividuals / totalArea.
-
-	^result roundTo: 0.01
-
+	<probe>
+	^ self shellfishDensityOfSareId: 3
 ]
 
 { #category : 'ecol - shellfish growth' }
@@ -1247,18 +1200,11 @@ PannModel >> shouldCloseSareId: anId [
 ]
 
 { #category : 'probes ' }
-PannModel >> sizeOfShellfishInFirstCohortProbe [
+PannModel >> sizeOfShellfishInFirstCohort [
 
-<probeNamed: 'Size of the super individual of the cohort (mm)' color: '0000FF'>
-    
-    | cohorts result |
-    cohorts := (self @@ PannShellfishCohort).
- 
- 	result := cohorts
-        ifEmpty: [ 0 ]
-        ifNotEmpty: [ cohorts first shellfishSize ].
-
-	^result rounded
+	<probe>
+	self cohorts ifEmpty: [ ^ 0 ].
+	^ self cohorts first shellfishSize rounded
 ]
 
 { #category : 'init 30x30 cells grid' }
@@ -1432,46 +1378,30 @@ PannModel >> step [
 	<control>
 	
 	"time steps"
-	self updateDate.
+	calendar updateDate.
 	
 	"managment steps"
 	self updateFishersPopulation.
 	self applyRequestedClosures.
-    self updateClosures.
-	self updateSeeding.
+	self updateClosures.
 	
 	"agents steps"	
-	self cohorts do: [ :cohort | cohort step ].
-	self populations do: [ :population | population step ].
-	self sares do: [ :sare | sare step ].
-	(self shuffled: self fishers) do: [ :fisher | fisher step ].
+	self askInOrder: PannShellfishCohort toDo: #step.
+	self askInOrder: PannShellfishPopulation toDo: #step.
+	self isSeedingDay
+		ifTrue: [ self seed ]
+		ifFalse: [ self askAll: PannFisher toDo: #step ].
 	
 	"collect data"
-	self mudflats do: [ :each | each collectData ].
-	totalEarnings := totalEarnings + (self fishers sum: #dailyEarnings).
 	todayTotalEarnings := self fishers sum: #dailyEarnings.
+	totalEarnings := totalEarnings + todayTotalEarnings
 ]
 
 { #category : 'probes ' }
-PannModel >> totalAvailableFreshBiomassProbe [
-    <probeNamed: 'Total available fresh biomass (g)' color: '2E86C1'>
+PannModel >> totalAvailableFreshBiomass [
 
-    | populations result |
-
-    populations := self @@ PannShellfishPopulation.
-
-    result := populations sum: [ :population |
-        | cell |
-        cell := population cell.
-
-        population cohorts sum: [ :cohort |
-            cohort oneIndividualTotalBiomass
-                * cohort shellfishDensity
-                * cell area
-        ]
-    ].
-
-	^result rounded
+	<probe>
+	^ (self populations sum: #freshBiomass) rounded
 ]
 
 { #category : 'init  ' }
@@ -1487,156 +1417,35 @@ PannModel >> totalFisheableArea: aValue [
 	totalFisheableArea := aValue
 ]
 
-{ #category : 'management - seeding' }
-PannModel >> transferShellfish: aNumber fromCohort: sourceCohort [
-
-    | destination destinationPlot destinationPopulation
-      destinationCohort densityToAdd |
-
-    aNumber <= 0 ifTrue: [ ^ self ].
-
-    destination := self
-        seedingSareForId: self seedingDestinationSareId.
-
-    destination ifNil: [ ^ self ].
-
-    destinationPlot := self
-        selectRandomlyFrom: destination plots.
-
-    destinationPopulation := destinationPlot shellfishPopulation.
-
-    densityToAdd := aNumber / destinationPlot area.
-
-    destinationCohort := destinationPopulation cohorts
-        detect: [ :each |
-            each shellfishAge = sourceCohort shellfishAge
-                and: [
-                    each shellfishSize = sourceCohort shellfishSize
-                ]
-        ]
-        ifNone: [ nil ].
-
-    destinationCohort
-        ifNil: [
-            destinationCohort :=
-                self newEntity: PannShellfishCohort.
-
-            destinationCohort
-                population: destinationPopulation;
-                shellfishAge: sourceCohort shellfishAge;
-                shellfishSize: sourceCohort shellfishSize;
-                shellfishDensity: densityToAdd.
-
-            destinationPopulation cohorts
-                add: destinationCohort
-        ]
-        ifNotNil: [
-            destinationCohort shellfishDensity:
-                destinationCohort shellfishDensity + densityToAdd
-        ].
-]
-
 { #category : 'management - closure' }
 PannModel >> updateClosures [
 
-    (self @@ PannSare) do: [ :sare |
-        sare isClosed ifTrue: [
-            self dayCounter >= (
-                sare closureStartDay
-                    + (self closureDurationForSareId: sare id)
-            )
-                ifTrue: [
-                    sare open
-                ]
-        ]
-    ]
-]
-
-{ #category : 'time   ' }
-PannModel >> updateDate [
-    "Move forward one day and update the month accordingly"
-    | daysInMonth |
-
-	daysInMonth := #(31 28 31 30 31 30 31 31 30 31 30 31).  "Number of day per month"
-
-   currentDayOfMonth := currentDayOfMonth + 1.
-	dayCounter := dayCounter + 1.
-
-   (currentDayOfMonth > (daysInMonth at: currentMonth)) ifTrue: [
-		currentDayOfMonth := 1.
-		currentMonth := (currentMonth \\ 12) + 1.
-    ].
+	self sares do: [ :sare |
+		(self isClosureOver: sare) ifTrue: [ sare open ] ]
 ]
 
 { #category : 'social - population growth' }
 PannModel >> updateFishersPopulation [
-    
-	| numberToAdd |
 
-   
-    numberToAdd := self numberOfFishersToAdd.
+	self numberOfFishersToAdd > 0 ifTrue: [
+		self createNewFishers: self numberOfFishersToAdd.
+		numberOfFishersToAdd := 0 ].
 
-    numberToAdd > 0 ifTrue: [
-        self createNewFishers: numberToAdd.
-        numberOfFishersToAdd := 0
-    ].	
-
-	self applyAnnualPopulationGrowthIfNeeded.
+	calendar isFirstDayOfYear ifTrue: [ self applyAnnualPopulationGrowth ]
 ]
 
 { #category : 'ecol - recruitment rate' }
 PannModel >> updateSareBiologicalParameters [
 
-    self sares do: [ :sare |
-        sare growthRate: self shellfishGrowthRate.
-
-		  sare naturalDeathRate: self naturalDeathRate.
-
-        sare recruitCapacity:
-            (sare id = 1
-                ifTrue: [ 100 ]
-                ifFalse: [
-                    sare id = 2
-                        ifTrue: [ 40 ]
-                        ifFalse: [ 10 ]
-                ]) * self recruitmentRateMultiplier
-    ].
+	self sares do: [ :sare |
+		sare
+			growthRate: self shellfishGrowthRate;
+			naturalDeathRate: self naturalDeathRate;
+			recruitCapacity: (self recruitCapacityForSareId: sare id) * self recruitmentRateMultiplier ]
 ]
 
-{ #category : 'management - seeding' }
-PannModel >> updateSeeding [
-    | source destination |
+{ #category : 'accessing' }
+PannModel >> villageCells [
 
-    "Enregistrer la demande de l'utilisateur"
-    self seedingEnabled ifTrue: [
-        seedingPending := true.
-        self seedingEnabled: false
-    ].
-
-    "Une opération déjà commencée reste active pendant sa journée"
-    seedingActive ifTrue: [
-        dayCounter > seedingExecutionDay ifTrue: [
-            seedingActive := false.
-            seedingPending := false
-        ].
-        ^ self
-    ].
-
-    seedingPending ifFalse: [ ^ self ].
-
-    "Attendre un jour où la pêche est autorisée"
-    self isFishingPeriod ifFalse: [ ^ self ].
-
-    source := self seedingSareForId: self seedingSourceSareId.
-    destination := self seedingSareForId: self seedingDestinationSareId.
-
-    source ifNil: [ ^ self ].
-    destination ifNil: [ ^ self ].
-
-    source = destination ifTrue: [ ^ self ].
-    source isClosed ifTrue: [ ^ self ].
-
-    "Déclencher l'opération pour cette journée"
-    seedingActive := true.
-    seedingExecutionDay := dayCounter.
+	^ self cells select: [ :cell | cell isVillage ]
 ]

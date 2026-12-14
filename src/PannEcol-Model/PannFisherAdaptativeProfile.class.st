@@ -11,6 +11,12 @@ PannFisherAdaptativeProfile >> color [
 	^ CMColor azure
 ]
 
+{ #category : 'accessing' }
+PannFisherAdaptativeProfile >> name [
+
+	^ 'Adaptative'
+]
+
 { #category : 'as yet unclassified' }
 PannFisherAdaptativeProfile >> probabilityOfChoosingMudflat1 [
 

@@ -13,10 +13,24 @@ Class {
 	#package : 'PannEcol-Model'
 }
 
+{ #category : 'fishing methods' }
+PannShellfishCohort >> addShellfish: aNumber [
+	"add this number of shellfishes to the cohort"
+
+	shellfishDensity := shellfishDensity + (aNumber / population cell area)
+]
+
 { #category : 'ecological methods  ' }
 PannShellfishCohort >> aging [ 
 
 	shellfishAge := shellfishAge + 1.
+]
+
+{ #category : 'accessing' }
+PannShellfishCohort >> freshBiomass [
+	"The fresh weight of all my shellfishes, in g"
+
+	^ oneIndividualTotalBiomass * shellfishDensity * population cell area
 ]
 
 { #category : 'ecological methods  ' }
@@ -63,12 +77,8 @@ PannShellfishCohort >> initialize [
 
 	super initialize.
 	
-	oneIndividualTotalBiomass := 0.
 	shellfishAge := 41. "according to the function a shellfish of 3mm is 41 days old"
-	shellfishSize := 3. "in mm"
-	
-	self growBiomass.
-	self growDriedFelshWeight.
+	self shellfishSize: 3. "in mm"
 ]
 
 { #category : 'ecological methods  ' }
@@ -145,13 +155,16 @@ PannShellfishCohort >> shellfishDensity: anObject [
 { #category : 'accessing' }
 PannShellfishCohort >> shellfishSize [
 
+	<probe>
 	^ shellfishSize
 ]
 
 { #category : 'accessing' }
 PannShellfishCohort >> shellfishSize: anObject [
 
-	shellfishSize := anObject
+	shellfishSize := anObject.
+	self growBiomass.
+	self growDriedFelshWeight
 ]
 
 { #category : 'step   ' }

@@ -12,6 +12,12 @@ PannFisherUniqueProfile >> color [
 ]
 
 { #category : 'accessing' }
+PannFisherUniqueProfile >> name [
+
+	^ 'Unique'
+]
+
+{ #category : 'accessing' }
 PannFisherUniqueProfile >> probabilityOfChoosingMudflat1 [ 
 
 	^ 0.546

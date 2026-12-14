@@ -2,20 +2,21 @@ Class {
 	#name : 'PannFisher',
 	#superclass : 'CMAgent',
 	#instVars : [
+		'villageCells',
+		'sares',
 		'dailyEarnings',
-		'fishedAreaPerHour',
 		'numberOfExtractedShellfishToday',
 		'freshBiomassOfExtractedShellfishToday',
 		'driedFleshOfExtractedShellfishToday',
-		'earningsHistory',
 		'numberOfBasketsFishedPerHour',
-		'basketsHistory',
-		'profile'
+		'profile',
+		'calendar',
+		'totalEarnings',
+		'daysWorked'
 	],
 	#classInstVars : [
 		'minShellfishSize',
 		'maxShellfishSize',
-		'numberOfFishingDayPerMbissa',
 		'fishingHoursPerDay',
 		'fishedAreaPerHour',
 		'probabilityOfMangroveMudflatProfile',
@@ -26,6 +27,13 @@ Class {
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
 }
+
+{ #category : 'charts' }
+PannFisher class >> earningsColor [
+	"The color of earnings in every chart"
+
+	^ Color fromHexString: 'C58B00'
+]
 
 { #category : 'accessing' }
 PannFisher class >> fishedAreaPerHour [
@@ -64,19 +72,6 @@ PannFisher class >> minShellfishSize [
 PannFisher class >> minShellfishSize: anObject [
 
 	minShellfishSize := anObject
-]
-
-{ #category : 'accessing' }
-PannFisher class >> numberOfFishingDayPerMbissa [
-	<parameterIntegerDefault: 10>
-
-	^ numberOfFishingDayPerMbissa
-]
-
-{ #category : 'accessing' }
-PannFisher class >> numberOfFishingDayPerMbissa: anObject [
-
-	numberOfFishingDayPerMbissa := anObject
 ]
 
 { #category : 'accessing' }
@@ -202,52 +197,123 @@ PannFisher >> aspectWhiteTriangle: look [
 		borderColor: Color black.
 ]
 
-{ #category : 'charts' }
-PannFisher >> buildBasketsChartX: xCollection y: yCollection [
-    | x y chart plot |
+{ #category : 'probes' }
+PannFisher >> averageEarnings [
+	"What I earned per day, on average since my first day"
 
-    x := xCollection ifEmpty: [ #(0) ].
-    y := yCollection ifEmpty: [ #(0) ].
+	<probe>
+	daysWorked = 0 ifTrue: [ ^ 0 ].
+	^ totalEarnings / daysWorked
+]
 
-    chart := RSCompositeChart new.
-    plot := RSLinePlot new x: x y: y.
-    plot color: CMColor azure.
-    plot width: 1.5.
-    chart add: plot.
+{ #category : 'probes' }
+PannFisher >> basketsPerHour [
+	"The baskets that I fished per hour today"
 
-    chart title: 'Évolution du nombre de bassines pêchées par heure'.
-    chart xlabel: 'Temps de simulation'.
-    chart ylabel: 'Bassines / heure'.
+	<probe>
+	^ numberOfBasketsFishedPerHour
+]
 
-    ^ chart
+{ #category : 'accessing' }
+PannFisher >> calendar: aCalendar [
+
+	calendar := aCalendar
 ]
 
 { #category : 'charts' }
-PannFisher >> buildChartBoxPlotX: xCollection y: yCollection [
-	| x y chart plot |
+PannFisher >> chartBaskets [
+	"How many baskets do I fish per hour each day?"
 
-	x := xCollection ifEmpty: [ #(0) ].
-	y := yCollection ifEmpty: [ #(0) ].
+	<chart>
+	^ CMChart new
+		  title: 'Évolution du nombre de bassines pêchées par heure';
+		  lineX: #currentTimeStep y: #basketsPerHour;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Bassines / heure';
+		  hideLegend;
+		  yourself
+]
 
-	chart := RSCompositeChart new.
-	plot := RSLinePlot new x: x y: y.
-	plot color: CMColor azure.
-	plot width: 1.5.
-	chart add: plot.
+{ #category : 'charts' }
+PannFisher >> chartEarnings [
+	"How much do I earn each day?"
 
-	chart title: 'Évolution des revenus'.
-	chart xlabel: 'Temps de simulation'.
-	chart ylabel: 'Revenu (FCFA)'.
+	<chart>
+	^ CMChart new
+		  title: 'Évolution des revenus';
+		  lineX: #currentTimeStep y: #earnings;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Revenu (FCFA)';
+		  hideLegend;
+		  yourself
+]
 
-	^ chart
+{ #category : 'charts' }
+PannFisher >> chartEarningsAmongOthers [
+	"Do I earn more or less than the other fishers?"
+
+	<chart>
+	| others me |
+	others := CMLineSeries new
+		          x: #currentTimeStep y: #averageEarnings ofAll: PannFisher;
+		          color: (Color fromHexString: 'DDD8CE');
+		          yourself.
+	me := CMLineSeries new
+		      x: #currentTimeStep y: #averageEarnings;
+		      color: self class earningsColor;
+		      yourself.
+	^ CMChart new
+		  title: 'Mon revenu moyen parmi celui des autres';
+		  add: others;
+		  add: me;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Revenu moyen par jour (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannFisher >> chartEarningsByPlace [
+	"Where do I earn the most in a day?"
+
+	<chart>
+	| days |
+	days := CMBoxSeries new
+		        x: #place y: #earnings;
+		        color: self class earningsColor;
+		        yourself.
+	^ CMChart new
+		  title: 'Ce que me rapporte une journée selon le lieu';
+		  add: days;
+		  yTitle: 'Revenu d''une journée (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannFisher >> chartTotalEarnings [
+	"When does my money come in?"
+
+	<chart>
+	| total |
+	total := CMAreaSeries new
+		         x: #currentTimeStep y: #totalEarnings;
+		         color: self class earningsColor;
+		         yourself.
+	^ CMChart new
+		  title: 'Revenus cumulés';
+		  add: total;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Revenu total (FCFA)';
+		  hideLegend;
+		  yourself
 ]
 
 { #category : 'fishing activity - fishing' }
 PannFisher >> chooseSareToFishOn [
-    <playableAction>
     | openSares |
 
-    openSares := cormasModel sares select: [ :sare |
+    openSares := sares select: [ :sare |
         sare isClosed not and: [ sare plots notEmpty ]
     ].
 
@@ -277,64 +343,42 @@ PannFisher >> earnMoneyOutOfFishing [
     ^ dailyEarnings
 ]
 
-{ #category : 'fishing activity - earn money' }
-PannFisher >> earningsHistory [
+{ #category : 'probes' }
+PannFisher >> earnings [
+	"What I earned today"
 
-	^ earningsHistory
-]
-
-{ #category : 'fishing activity - earn money' }
-PannFisher >> earningsHistory: anObject [
-
-	earningsHistory := anObject
+	<probe>
+	^ dailyEarnings
 ]
 
 { #category : 'fishing activity - fishing' }
-PannFisher >> extractShellfish [ 
+PannFisher >> extractShellfish [
+	"Remove the shellfishes that the fisher catches in a day from the cell. Answer the catch as a collection of associations: cohort -> number of shellfishes"
 
-    | cohorts selectedCohorts numberOfSquareMetersToFish numberOfShellfishToExtractFromThatCohort |
+	| catch |
+	self resetDailyCatch.
+	catch := self fishableCohorts collect: [ :cohort |
+		         cohort -> (self extractShellfishFrom: cohort) ].
+	numberOfExtractedShellfishToday := numberOfExtractedShellfishToday rounded.
+	^ catch
+]
 
-	cohorts := self cell shellfishPopulation cohorts.     
+{ #category : 'fishing activity - fishing' }
+PannFisher >> extractShellfishFrom: aCohort [
+	"Fish aCohort on the area that I cover in a day, and add the shellfishes to my catch of the day. Answer their number"
 
+	| numberOfSquareMetersToFish numberOfShellfishes |
 	numberOfSquareMetersToFish := self class numberOfFishingHoursPerDay * self class fishedAreaPerHour.
-	
-	freshBiomassOfExtractedShellfishToday := 0.
-	numberOfExtractedShellfishToday := 0.
-	numberOfBasketsFishedPerHour := 0.
-	driedFleshOfExtractedShellfishToday := 0.
-	
-	selectedCohorts := cohorts select: [ :cohort |
-		cohort shellfishSize 
-			between: self class minShellfishSize
-			and: self class maxShellfishSize
-	].
-	
-	selectedCohorts do: [ :cohort | 
-		numberOfShellfishToExtractFromThatCohort :=
-			(numberOfSquareMetersToFish * cohort shellfishDensity)
-           min: cohort numberOfShellfishes.
+	numberOfShellfishes := (numberOfSquareMetersToFish * aCohort shellfishDensity) min: aCohort numberOfShellfishes.
 
-		freshBiomassOfExtractedShellfishToday := freshBiomassOfExtractedShellfishToday +
-			(numberOfShellfishToExtractFromThatCohort * cohort oneIndividualTotalBiomass). "g"
-			
-		driedFleshOfExtractedShellfishToday :=
-            driedFleshOfExtractedShellfishToday +
-            (numberOfShellfishToExtractFromThatCohort
-                * cohort oneIndividualDryFleshWeight).
-		
-		numberOfExtractedShellfishToday := numberOfExtractedShellfishToday +
-			numberOfShellfishToExtractFromThatCohort.
-			
-		cohort removeShellfish: numberOfShellfishToExtractFromThatCohort.
-		
-		self cormasModel seedingActive ifTrue: [
-    		self cormasModel
-        		transferShellfish: numberOfShellfishToExtractFromThatCohort
-        		fromCohort: cohort 
-			].
-		].
+	numberOfExtractedShellfishToday := numberOfExtractedShellfishToday + numberOfShellfishes.
+	freshBiomassOfExtractedShellfishToday := freshBiomassOfExtractedShellfishToday
+		+ (numberOfShellfishes * aCohort oneIndividualTotalBiomass). "g"
+	driedFleshOfExtractedShellfishToday := driedFleshOfExtractedShellfishToday
+		+ (numberOfShellfishes * aCohort oneIndividualDryFleshWeight). "g"
 
-    numberOfExtractedShellfishToday := numberOfExtractedShellfishToday rounded.
+	aCohort removeShellfish: numberOfShellfishes.
+	^ numberOfShellfishes
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -344,15 +388,17 @@ PannFisher >> fish [
 	
 	self extractShellfish.
 	self updateFishingIndicators.
+	self earnMoneyOutOfFishing
+]
 
-   self cormasModel seedingActive
-        ifTrue: [
-            dailyEarnings := 0
-        ]
-        ifFalse: [
-            self earnMoneyOutOfFishing
-        ].
+{ #category : 'fishing activity - fishing' }
+PannFisher >> fishableCohorts [
+	"The cohorts of my cell whose shellfishes are neither too small nor too big to be fished"
 
+	^ self cell shellfishPopulation cohorts select: [ :cohort |
+		  cohort shellfishSize
+			  between: self class minShellfishSize
+			  and: self class maxShellfishSize ]
 ]
 
 { #category : 'accessing' }
@@ -366,25 +412,6 @@ PannFisher >> goToFishingSpot [
 	<action>
 	
 	 | openSare fishingSpot |
-
-	"If there is a seeding action planed this day, the fisher goes to the seeding mudflat"
-    self cormasModel seedingActive ifTrue: [
-        openSare := self cormasModel
-            seedingSareForId:
-                self cormasModel seedingSourceSareId.
-
-        openSare ifNil: [ ^ self ].
-
-        openSare isClosed ifTrue: [ ^ self ].
-
-        openSare plots isEmpty ifTrue: [ ^ self ].
-
-        fishingSpot := self
-            selectRandomlyFrom: openSare plots.
-
-        self moveTo: fishingSpot.
-        ^ self
-    ].
 
 	"The fisher chooses the mudflat to fish on according to it's profile"
     openSare := self chooseSareToFishOn.
@@ -402,73 +429,37 @@ PannFisher >> goToFishingSpot [
 ]
 
 { #category : 'initialization' }
-PannFisher >> initialize [ 
+PannFisher >> initialize [
 
 	super initialize.
-	numberOfBasketsFishedPerHour := 0.
-	numberOfExtractedShellfishToday := 0.
-	earningsHistory := OrderedCollection new.
-	basketsHistory := OrderedCollection new.
-	self initializeProfile 
-	
+	self resetDailyCatch.
+	dailyEarnings := 0.
+	totalEarnings := 0.
+	daysWorked := 0.
+	self initializeProfile
 ]
 
 { #category : 'profile' }
 PannFisher >> initializeProfile [
+	"Draw my profile at random, according to the probability of each profile"
 
-	| rand cumulativeP1 cumulativeP2 cumulativeP3 |
-	
+	| rand cumulativeProbability |
 	"Pick a random number between 0 and 1"
 	rand := self random.
-	
-	"---------------------"
-	cumulativeP1 := self class probabilityOfVillageMudflatProfile.
-	
-	rand < cumulativeP1 ifTrue: [ 
-		profile := PannFisherVillageMudflatProfile new.
-		
-		"exit from this method"
-		^ self ].
-	
-	"---------------------"
-	cumulativeP2 := cumulativeP1 + self class probabilityOfMangroveMudflatProfile.
-	
-	rand < cumulativeP2 ifTrue: [ 
-		profile := PannFisherMangroveMudflatProfile new.
-		^ self ].
-	
-	"---------------------"
-	cumulativeP3 := cumulativeP2 + self class probabilityOfAdaptativeProfile.
-	
-	rand < cumulativeP3 ifTrue: [ 
-		profile := PannFisherAdaptativeProfile new.
-		^ self ].
-	
-	"---------------------"
+
+	cumulativeProbability := self class probabilityOfVillageMudflatProfile.
+	rand < cumulativeProbability ifTrue: [
+		^ profile := PannFisherVillageMudflatProfile new ].
+
+	cumulativeProbability := cumulativeProbability + self class probabilityOfMangroveMudflatProfile.
+	rand < cumulativeProbability ifTrue: [
+		^ profile := PannFisherMangroveMudflatProfile new ].
+
+	cumulativeProbability := cumulativeProbability + self class probabilityOfAdaptativeProfile.
+	rand < cumulativeProbability ifTrue: [
+		^ profile := PannFisherAdaptativeProfile new ].
+
 	profile := PannFisherUniqueProfile new
-]
-
-{ #category : 'time    ' }
-PannFisher >> isFishingPeriod [
-
-    ^ self cormasModel isFishingPeriod
-]
-
-{ #category : 'time    ' }
-PannFisher >> isMbissa [
-    "Return true if the current day is within a mbissa"
- 
-	| cycleLength mbissaLength cycleDay |
-	mbissaLength := self class numberOfFishingDayPerMbissa.
-	cycleLength := 15.
-	cycleDay := (self cormasModel dayCounter - 1 \\ cycleLength) + 1.
-	^ cycleDay <= mbissaLength
-]
-
-{ #category : 'time    ' }
-PannFisher >> isNotFishingPeriod [
-    "Return true if the current month is within the no-fishing period (Jul–Oct)"
-    ^ (self cormasModel currentMonth between: 7 and: 10)
 ]
 
 { #category : 'accessing' }
@@ -485,6 +476,15 @@ PannFisher >> numberOfBasketsFishedPerHour [
 PannFisher >> numberOfExtractedShellfishToday [
 
 	^ numberOfExtractedShellfishToday
+]
+
+{ #category : 'probes' }
+PannFisher >> place [
+	"Where I spent the day: in the village, or on one of the mudflats"
+
+	<probe>
+	self cell isVillage ifTrue: [ ^ 'Village' ].
+	^ self cell sare printString
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -505,21 +505,53 @@ PannFisher >> probabilityOfChoosing: aSare [
     ^ 0
 ]
 
-{ #category : 'fishing activity - update indicators' }
-PannFisher >> recordBaskets [
-    | time |
+{ #category : 'probes' }
+PannFisher >> profileName [
 
-    time := self cormasModel dayCounter.
-
-    basketsHistory add:
-        time -> numberOfBasketsFishedPerHour.
+	<probe>
+	^ profile name
 ]
 
 { #category : 'fishing activity - earn money' }
 PannFisher >> recordEarnings [
+	"Keep what my average earnings are computed from"
 
-    earningsHistory add:
-        (self cormasModel dayCounter -> dailyEarnings).
+	totalEarnings := totalEarnings + dailyEarnings.
+	daysWorked := daysWorked + 1
+]
+
+{ #category : 'fishing activity - update indicators' }
+PannFisher >> resetDailyCatch [
+
+	freshBiomassOfExtractedShellfishToday := 0.
+	driedFleshOfExtractedShellfishToday := 0.
+	numberOfExtractedShellfishToday := 0.
+	numberOfBasketsFishedPerHour := 0
+]
+
+{ #category : 'accessing' }
+PannFisher >> sares: aCollection [
+
+	sares := aCollection 
+]
+
+{ #category : 'fishing activity - fishing' }
+PannFisher >> seedFrom: sourceSare to: destinationSare [
+	"Fish on the source mudflat and transfer the catch to the destination mudflat, without earning money"
+
+	| catch |
+	dailyEarnings := 0.
+
+	self moveTo: (self selectRandomlyFrom: sourceSare plots).
+	catch := self extractShellfish.
+	self updateFishingIndicators.
+
+	catch do: [ :cohortAndNumber |
+		(self selectRandomlyFrom: destinationSare plots) shellfishPopulation
+			addShellfish: cohortAndNumber value
+			fromCohort: cohortAndNumber key ].
+
+	self recordEarnings
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -531,7 +563,7 @@ PannFisher >> selectWeightedSare: openSares [
 
     totalProbability = 0 ifTrue: [ ^ nil ].
 
-    randomValue := Random new next * totalProbability.
+    randomValue := self random * totalProbability.
     cumulativeProbability := 0.
 
     openSares do: [ :sare |
@@ -548,59 +580,33 @@ PannFisher >> selectWeightedSare: openSares [
 
 { #category : 'decisions' }
 PannFisher >> shouldFish [
-	<playableAction>
-	
-	self isFishingPeriod ifFalse: [ ^ false ].
-	self isMbissa ifFalse: [ ^ false ].
+
+	calendar isFishingPeriod ifFalse: [ ^ false ].
+	calendar isMbissa ifFalse: [ ^ false ].
 	
 	"Generate a random number between 0 and 1, then compare it to my probability of fishing which is defined by my profile"
-	^ self random < profile probabilityOfFishing 
-]
-
-{ #category : 'charts' }
-PannFisher >> showCharts [
-	<action>
-	
-	| chart basketsChart |
-	
-	chart := self
-		buildChartBoxPlotX: (earningsHistory collect: [ :point | point key ] )
-		y: (earningsHistory collect: [ :point | point value ] ). 
-	
-	chart build.
-	chart canvas openWithTitle: self asString.
-	
-	basketsChart := self
-        buildBasketsChartX:
-            (basketsHistory collect: [ :point | point key ])
-        y:
-            (basketsHistory collect: [ :point | point value ]).
-
-   basketsChart build.
-   basketsChart canvas openWithTitle:
-        self asString , ' - Évolution des bassines'.
+	^ self random < profile probabilityOfFishing
 ]
 
 { #category : 'step      ' }
 PannFisher >> step [
-    freshBiomassOfExtractedShellfishToday := 0.
-    driedFleshOfExtractedShellfishToday := 0.
-    numberOfExtractedShellfishToday := 0.
-    numberOfBasketsFishedPerHour := 0.
-    dailyEarnings := 0.
 
-    (self cormasModel seedingActive)
-        ifTrue: [
-            self fish
-        ]
-        ifFalse: [
-            self shouldFish
-                ifTrue: [ self fish ]
-                ifFalse: [ self workInVillage ]
-        ].
+	self resetDailyCatch.
+	dailyEarnings := 0.
 
-    self recordEarnings.
-    self recordBaskets.
+	self shouldFish
+		ifTrue: [ self fish ]
+		ifFalse: [ self workInVillage ].
+
+	self recordEarnings
+]
+
+{ #category : 'probes' }
+PannFisher >> totalEarnings [
+	"What I earned since my first day"
+
+	<probe>
+	^ totalEarnings
 ]
 
 { #category : 'fishing activity - update indicators' }
@@ -629,21 +635,17 @@ PannFisher >> updateNumberOfBasketsFishedPerHour [
 	freshBiomassOfExtractedShellfishToday := freshBiomassOfExtractedShellfishToday rounded.
 ]
 
+{ #category : 'accessing' }
+PannFisher >> villageCells: aCollection [
+
+	villageCells := aCollection
+]
+
 { #category : 'village activity' }
 PannFisher >> workInVillage [
-	"The fisher go to the fishing spot where she think she will earn the most"
-	
-	<action>
-	| village earningFromAWorkingDayInVillage |
-	
-	earningFromAWorkingDayInVillage := 500.
-	
-	village := self selectRandomlyFrom: 
-		(cormasModel cells select: [ :c | c state = #village ]).
-	
-	self moveTo: village.
-	
-	dailyEarnings := earningFromAWorkingDayInVillage.
-	
+	"The fisher spends the day in the village and earns a fixed wage"
 
+	<action>
+	self moveTo: (self selectRandomlyFrom: villageCells).
+	dailyEarnings := 500 "earning from a working day in village"
 ]

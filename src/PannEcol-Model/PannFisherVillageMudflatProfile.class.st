@@ -11,6 +11,12 @@ PannFisherVillageMudflatProfile >> color [
     ^ CMColor fromString: '#8F1437'
 ]
 
+{ #category : 'accessing' }
+PannFisherVillageMudflatProfile >> name [
+
+	^ 'Village mudflat'
+]
+
 { #category : 'as yet unclassified' }
 PannFisherVillageMudflatProfile >> probabilityOfChoosingMudflat1 [ 
 

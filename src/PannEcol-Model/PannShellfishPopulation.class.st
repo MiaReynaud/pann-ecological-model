@@ -3,11 +3,43 @@ Class {
 	#superclass : 'CMAgent',
 	#instVars : [
 		'cohorts',
-		'densityHistory'
+		'calendar'
 	],
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
 }
+
+{ #category : 'ecological methods' }
+PannShellfishPopulation >> addCohortOfSize: aSize age: anAge density: aDensity [
+	"Add a new cohort and answer it"
+
+	^ cohorts add: ((self newEntity: PannShellfishCohort)
+		   population: self;
+		   shellfishSize: aSize;
+		   shellfishAge: anAge;
+		   shellfishDensity: aDensity;
+		   yourself)
+]
+
+{ #category : 'ecological methods' }
+PannShellfishPopulation >> addShellfish: aNumber fromCohort: sourceCohort [
+	"Add shellfishes coming from another population. They join the cohort of the same age and size, or form a new one"
+
+	| cohort |
+	aNumber <= 0 ifTrue: [ ^ self ].
+
+	cohort := cohorts
+		detect: [ :each |
+			each shellfishAge = sourceCohort shellfishAge
+				and: [ each shellfishSize = sourceCohort shellfishSize ] ]
+		ifNone: [
+			self
+				addCohortOfSize: sourceCohort shellfishSize
+				age: sourceCohort shellfishAge
+				density: 0 ].
+
+	cohort addShellfish: aNumber
+]
 
 { #category : 'pov' }
 PannShellfishPopulation >> aspectDefault: look [
@@ -15,12 +47,6 @@ PannShellfishPopulation >> aspectDefault: look [
     look
         shape: #circle;
         color: (Color gray alpha: 0.1)
-]
-
-{ #category : 'cohort counter ' }
-PannShellfishPopulation >> averageNumberOfCohortsProbe [
-
-	^ self cohorts size.
 ]
 
 { #category : 'charts' }
@@ -45,24 +71,24 @@ PannShellfishPopulation >> buildChartBoxPlotX: xCollection y: yCollection [
 	^ chart
 ]
 
+{ #category : 'accessing' }
+PannShellfishPopulation >> calendar: aCalendar [
+
+	calendar := aCalendar
+]
+
 { #category : 'charts' }
-PannShellfishPopulation >> buildDensityEvolutionChartX: xCollection y: yCollection [
-    | x y chart plot |
+PannShellfishPopulation >> chartDensity [
+	"How does my density change?"
 
-    x := xCollection ifEmpty: [ #(0) ].
-    y := yCollection ifEmpty: [ #(0) ].
-
-    chart := RSCompositeChart new.
-    plot := RSLinePlot new x: x y: y.
-    plot color: CMColor azure.
-    plot width: 1.5.
-    chart add: plot.
-
-    chart title: 'Évolution de la densité de la population'.
-    chart xlabel: 'Temps de simulation'.
-    chart ylabel: 'Densité (individus/m²)'.
-
-    ^ chart
+	<chart>
+	^ CMChart new
+		  title: 'Évolution de la densité de la population';
+		  lineX: #currentTimeStep y: #densityOfShellfishes;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Densité (individus/m²)';
+		  hideLegend;
+		  yourself
 ]
 
 { #category : 'ecological methods  ' }
@@ -87,44 +113,40 @@ PannShellfishPopulation >> cohorts [
 { #category : 'initial cohorts' }
 PannShellfishPopulation >> createInitialCohorts [
 
-    | cohortSizes cohortAges cohortDensities |
+	| cohortSizes cohortAges cohortDensities |
+	cohortSizes := #(36 34 30 20).
+	cohortAges := #(1471 1106 741 376).
+	cohortDensities := self initialCohortDensitiesForSare.
 
-    cohortSizes := #(36 34 30 20).
-    cohortAges := #(1471 1106 741 376).
+	cohorts := OrderedCollection new.
+	1 to: cohortSizes size do: [ :i |
+		"A density of 0 means that this cohort is not present in the initial population."
+		(cohortDensities at: i) > 0 ifTrue: [
+			self
+				addCohortOfSize: (cohortSizes at: i)
+				age: (cohortAges at: i)
+				density: (cohortDensities at: i) ] ]
+]
 
-    cohortDensities := self initialCohortDensitiesForSare.
+{ #category : 'probes' }
+PannShellfishPopulation >> dayOfMonth [
 
-    cohorts := OrderedCollection new.
-
-    1 to: cohortSizes size do: [ :i |
-
-        | density newCohort |
-
-        density := cohortDensities at: i.
-
-        "A density of 0 means that this cohort is not present
-        in the initial population."
-
-        density > 0 ifTrue: [
-
-            newCohort :=
-                self cormasModel newEntity: PannShellfishCohort.
-
-            newCohort
-                population: self;
-                shellfishSize: (cohortSizes at: i);
-                shellfishAge: (cohortAges at: i);
-                shellfishDensity: density.
-
-            cohorts add: newCohort
-        ]
-    ].
+	<probe>
+	^ calendar currentDayOfMonth
 ]
 
 { #category : 'accessing' }
 PannShellfishPopulation >> densityOfShellfishes [ 
 
+	<probe>
 	^ self numberOfShellfishes / self cell area .
+]
+
+{ #category : 'accessing' }
+PannShellfishPopulation >> freshBiomass [
+	"The fresh weight of all my shellfishes, in g"
+
+	^ cohorts sum: [ :each | each freshBiomass ]
 ]
 
 { #category : 'initial cohorts' }
@@ -149,21 +171,13 @@ PannShellfishPopulation >> initialCohortDensitiesForSare [
 PannShellfishPopulation >> initialize [
     super initialize.
     cohorts := OrderedCollection new.
-    densityHistory := OrderedCollection new.
 ]
 
-{ #category : 'cohort counter ' }
-PannShellfishPopulation >> isRecruitDay [
-"send true if its first of december"
+{ #category : 'probes' }
+PannShellfishPopulation >> month [
 
-	^ (self cormasModel currentDayOfMonth = 1)  
-			and: (self cormasModel currentMonth = 12)
-	
-"if broken, add this method to model : 
-
-isRecruitDay
-
-	^ (currentDayOfMonth = 1)  and: (currentMonth = 12)"
+	<probe>
+	^ calendar currentMonth
 ]
 
 { #category : 'moving' }
@@ -174,34 +188,40 @@ PannShellfishPopulation >> moveTo: aCell [
 	self createInitialCohorts.
 ]
 
+{ #category : 'cohort counter ' }
+PannShellfishPopulation >> numberOfCohorts [
+
+	^ self cohorts size.
+]
+
+{ #category : 'probes' }
+PannShellfishPopulation >> numberOfFishersOnCell [
+	"The fishers who are on my cell"
+
+	<probe>
+	^ (self cell occupantsOfClass: PannFisher) size
+]
+
 { #category : 'accessing' }
 PannShellfishPopulation >> numberOfShellfishes [ 
 
+	<probe>
 	^ cohorts sum: [ : each | each numberOfShellfishes ].
-]
-
-{ #category : 'charts' }
-PannShellfishPopulation >> recordDensity [
-    | time density |
-
-    time := self cormasModel dayCounter.
-    density := self densityOfShellfishes.
-
-    densityHistory add: time -> density.
 ]
 
 { #category : 'ecological methods  ' }
 PannShellfishPopulation >> recruit [ 
 
-	self isRecruitDay ifTrue: [
-		| newCohort recruitDensity |
-		recruitDensity := self sare recruitCapacity.
-		newCohort := ( self cormasModel newEntity: PannShellfishCohort )
-			population: self;
-			shellfishDensity: recruitDensity; "in ind/m²"
-			yourself.
+	| newCohort recruitDensity |
+	
+	recruitDensity := self sare recruitCapacity.
+	
+	newCohort := ( self newEntity: PannShellfishCohort )
+		population: self;
+		shellfishDensity: recruitDensity; "in ind/m²"
+		yourself.
+		
 	cohorts add: newCohort.
-	].
 ]
 
 { #category : 'ecological methods  ' }
@@ -210,11 +230,19 @@ PannShellfishPopulation >> sare [
 	^ self cell sare.
 ]
 
+{ #category : 'probes' }
+PannShellfishPopulation >> sareName [
+	"The name of the mudflat where I live"
+
+	<probe>
+	^ self sare name
+]
+
 { #category : 'charts' }
 PannShellfishPopulation >> showCharts [
 	<action> 
 	
-	| sortedCohorts chart densityChart |
+	| sortedCohorts chart |
 
 	sortedCohorts := cohorts asSortedCollection:
 		[ :a :b | a shellfishSize < b shellfishSize ].
@@ -225,22 +253,11 @@ PannShellfishPopulation >> showCharts [
 		
 	chart build.
 	chart canvas openWithTitle: self asString.
-	
-	densityChart := self
-        buildDensityEvolutionChartX:
-            (densityHistory collect: [ :point | point key ])
-        y:
-            (densityHistory collect: [ :point | point value ]).
-
-    densityChart build.
-    densityChart canvas openWithTitle:
-        self asString , ' - Évolution de la densité'.
 ]
 
 { #category : 'step    ' }
 PannShellfishPopulation >> step [ 
 
-	self recruit.
+	calendar isRecruitDay ifTrue: [ self recruit ].
 	self cohortDeath.
-	self recordDensity.
 ]

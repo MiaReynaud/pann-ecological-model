@@ -3,42 +3,19 @@ The ecological module of the pann model
 
 ## How to install it
 
-To install this model into a fresh Pharo image open the Playground (Ctrl+OP) and execute the following Metacello script (select it and press Do-it all button or Ctrl+D). If you already have Cormas installed, then simly execute the second half of the script.
-
 ### Agent-Based Simulation
 
-Run this in Pharo 13:
+1. [Install Cormas](https://cormas.org/download). The model needs the development version of Cormas (`1.0-dev`), in Pharo 13.
+2. In Cormas, open **Cormas > Models**, then choose **Load > From Git…**.
+3. Paste this into **URL**, then press **Install**:
+
+   ```
+   https://github.com/olekscode/pann-ecological-model
+   ```
+
+Or execute this in a Playground (select it and press Ctrl+D, or Cmd+D on Mac):
 
 ```st
-"Install Cormas"
-Metacello new
-    repository: 'github://cormas/cormas:v0.98';
-    baseline: 'Cormas';
-    load.
-
-"Install this model"
-Metacello new
-    baseline: 'PannEcolModel';
-    repository: 'github://MiaReynaud/pann-ecological-model:main';
-    load
-```
-
-### Role-Playing Game
-
-```st
-"Install the dev version of Cormas"
-Metacello new
-    repository: 'github://cormas/cormas:dev';
-    baseline: 'Cormas';
-    load.
-
-"Install the Pann game"
-Metacello new
-    baseline: 'PannEcolModel';
-    repository: 'github://MiaReynaud/pann-ecological-model:game';
-    onConflict: [ :e | e useIncoming ];
-    onUpgrade: [ :e | e useIncoming ];
-    onWarning: [ :e | e load ];
-    ignoreImage;
-    load
+CMWorkspace currentOrChoose
+	installModelFrom: 'https://github.com/MiaReynaud/pann-ecological-model'
 ```

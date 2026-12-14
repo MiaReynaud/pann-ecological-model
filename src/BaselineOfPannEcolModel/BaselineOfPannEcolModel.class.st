@@ -13,6 +13,6 @@ BaselineOfPannEcolModel >> baseline: spec [
 		spec
 			package: 'PannEcol-Model';
 		
-			package: 'PannEcol-Model-Charts'
+			package: 'PannEcol-Model-Tests'
 			with: [ spec requires: #('PannEcol-Model') ] ]
 ]
