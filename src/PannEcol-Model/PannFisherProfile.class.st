@@ -18,6 +18,24 @@ PannFisherProfile >> name [
 ]
 
 { #category : 'as yet unclassified' }
+PannFisherProfile >> probabilityOfChoosingMudflat1 [
+
+	self subclassResponsibility
+]
+
+{ #category : 'as yet unclassified' }
+PannFisherProfile >> probabilityOfChoosingMudflat2 [
+
+	self subclassResponsibility
+]
+
+{ #category : 'as yet unclassified' }
+PannFisherProfile >> probabilityOfChoosingMudflat3 [
+
+	self subclassResponsibility
+]
+
+{ #category : 'as yet unclassified' }
 PannFisherProfile >> probabilityOfFishing [
 
 	self subclassResponsibility 

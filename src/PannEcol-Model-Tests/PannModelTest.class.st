@@ -142,8 +142,8 @@ PannModelTest >> testSameSeedGivesTheSameRun [
 PannModelTest >> testSeedingMovesTheCatchToTheDestinationWithoutPay [
 
 	| source destination total sourceBefore destinationBefore |
-	source := model seedingSareForId: 1.
-	destination := model seedingSareForId: 3.
+	source := model sareForId: 1.
+	destination := model sareForId: 3.
 	model
 		seedingSourceSareId: 1;
 		seedingDestinationSareId: 3.
@@ -170,7 +170,7 @@ PannModelTest >> testSeedingMovesTheCatchToTheDestinationWithoutPay [
 PannModelTest >> testSeedingRequestWaitsForTheSourceToOpenAndRunsOnce [
 
 	| source |
-	source := model seedingSareForId: 1.
+	source := model sareForId: 1.
 	model
 		seedingSourceSareId: 1;
 		seedingDestinationSareId: 3;

@@ -10,6 +10,18 @@ Class {
 }
 
 { #category : 'ecological methods' }
+PannShellfishPopulation >> addCohortOfSize: aSize age: anAge density: aDensity [
+	"Add a new cohort and answer it"
+
+	^ cohorts add: ((self newEntity: PannShellfishCohort)
+		   population: self;
+		   shellfishSize: aSize;
+		   shellfishAge: anAge;
+		   shellfishDensity: aDensity;
+		   yourself)
+]
+
+{ #category : 'ecological methods' }
 PannShellfishPopulation >> addShellfish: aNumber fromCohort: sourceCohort [
 	"Add shellfishes coming from another population. They join the cohort of the same age and size, or form a new one"
 
@@ -21,12 +33,10 @@ PannShellfishPopulation >> addShellfish: aNumber fromCohort: sourceCohort [
 			each shellfishAge = sourceCohort shellfishAge
 				and: [ each shellfishSize = sourceCohort shellfishSize ] ]
 		ifNone: [
-			cohorts add: ((self newEntity: PannShellfishCohort)
-				population: self;
-				shellfishAge: sourceCohort shellfishAge;
-				shellfishSize: sourceCohort shellfishSize;
-				shellfishDensity: 0;
-				yourself) ].
+			self
+				addCohortOfSize: sourceCohort shellfishSize
+				age: sourceCohort shellfishAge
+				density: 0 ].
 
 	cohort addShellfish: aNumber
 ]
@@ -103,37 +113,19 @@ PannShellfishPopulation >> cohorts [
 { #category : 'initial cohorts' }
 PannShellfishPopulation >> createInitialCohorts [
 
-    | cohortSizes cohortAges cohortDensities |
+	| cohortSizes cohortAges cohortDensities |
+	cohortSizes := #(36 34 30 20).
+	cohortAges := #(1471 1106 741 376).
+	cohortDensities := self initialCohortDensitiesForSare.
 
-    cohortSizes := #(36 34 30 20).
-    cohortAges := #(1471 1106 741 376).
-
-    cohortDensities := self initialCohortDensitiesForSare.
-
-    cohorts := OrderedCollection new.
-
-    1 to: cohortSizes size do: [ :i |
-
-        | density newCohort |
-
-        density := cohortDensities at: i.
-
-        "A density of 0 means that this cohort is not present
-        in the initial population."
-
-        density > 0 ifTrue: [
-
-            newCohort := self newEntity: PannShellfishCohort.
-
-            newCohort
-                population: self;
-                shellfishSize: (cohortSizes at: i);
-                shellfishAge: (cohortAges at: i);
-                shellfishDensity: density.
-
-            cohorts add: newCohort
-        ]
-    ].
+	cohorts := OrderedCollection new.
+	1 to: cohortSizes size do: [ :i |
+		"A density of 0 means that this cohort is not present in the initial population."
+		(cohortDensities at: i) > 0 ifTrue: [
+			self
+				addCohortOfSize: (cohortSizes at: i)
+				age: (cohortAges at: i)
+				density: (cohortDensities at: i) ] ]
 ]
 
 { #category : 'probes' }
@@ -148,6 +140,13 @@ PannShellfishPopulation >> densityOfShellfishes [
 
 	<probe>
 	^ self numberOfShellfishes / self cell area .
+]
+
+{ #category : 'accessing' }
+PannShellfishPopulation >> freshBiomass [
+	"The fresh weight of all my shellfishes, in g"
+
+	^ cohorts sum: [ :each | each freshBiomass ]
 ]
 
 { #category : 'initial cohorts' }

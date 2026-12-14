@@ -26,6 +26,13 @@ PannShellfishCohort >> aging [
 	shellfishAge := shellfishAge + 1.
 ]
 
+{ #category : 'accessing' }
+PannShellfishCohort >> freshBiomass [
+	"The fresh weight of all my shellfishes, in g"
+
+	^ oneIndividualTotalBiomass * shellfishDensity * population cell area
+]
+
 { #category : 'ecological methods  ' }
 PannShellfishCohort >> growBiomass [
 

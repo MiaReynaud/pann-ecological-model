@@ -5,7 +5,6 @@ Class {
 		'villageCells',
 		'sares',
 		'dailyEarnings',
-		'fishedAreaPerHour',
 		'numberOfExtractedShellfishToday',
 		'freshBiomassOfExtractedShellfishToday',
 		'driedFleshOfExtractedShellfishToday',
@@ -18,7 +17,6 @@ Class {
 	#classInstVars : [
 		'minShellfishSize',
 		'maxShellfishSize',
-		'numberOfFishingDayPerMbissa',
 		'fishingHoursPerDay',
 		'fishedAreaPerHour',
 		'probabilityOfMangroveMudflatProfile',
@@ -347,58 +345,40 @@ PannFisher >> earnMoneyOutOfFishing [
 
 { #category : 'probes' }
 PannFisher >> earnings [
-	"What I earned today. 0 at the init, before my first day"
+	"What I earned today"
 
 	<probe>
-	self currentTimeStep = 0 ifTrue: [ ^ 0 ].
 	^ dailyEarnings
 ]
 
 { #category : 'fishing activity - fishing' }
-PannFisher >> extractShellfish [ 
+PannFisher >> extractShellfish [
 	"Remove the shellfishes that the fisher catches in a day from the cell. Answer the catch as a collection of associations: cohort -> number of shellfishes"
 
-    | cohorts selectedCohorts numberOfSquareMetersToFish numberOfShellfishToExtractFromThatCohort catch |
+	| catch |
+	self resetDailyCatch.
+	catch := self fishableCohorts collect: [ :cohort |
+		         cohort -> (self extractShellfishFrom: cohort) ].
+	numberOfExtractedShellfishToday := numberOfExtractedShellfishToday rounded.
+	^ catch
+]
 
-	cohorts := self cell shellfishPopulation cohorts.     
+{ #category : 'fishing activity - fishing' }
+PannFisher >> extractShellfishFrom: aCohort [
+	"Fish aCohort on the area that I cover in a day, and add the shellfishes to my catch of the day. Answer their number"
 
+	| numberOfSquareMetersToFish numberOfShellfishes |
 	numberOfSquareMetersToFish := self class numberOfFishingHoursPerDay * self class fishedAreaPerHour.
-	
-	catch := OrderedCollection new.
-	freshBiomassOfExtractedShellfishToday := 0.
-	numberOfExtractedShellfishToday := 0.
-	numberOfBasketsFishedPerHour := 0.
-	driedFleshOfExtractedShellfishToday := 0.
-	
-	selectedCohorts := cohorts select: [ :cohort |
-		cohort shellfishSize 
-			between: self class minShellfishSize
-			and: self class maxShellfishSize
-	].
-	
-	selectedCohorts do: [ :cohort | 
-		numberOfShellfishToExtractFromThatCohort :=
-			(numberOfSquareMetersToFish * cohort shellfishDensity)
-           min: cohort numberOfShellfishes.
+	numberOfShellfishes := (numberOfSquareMetersToFish * aCohort shellfishDensity) min: aCohort numberOfShellfishes.
 
-		freshBiomassOfExtractedShellfishToday := freshBiomassOfExtractedShellfishToday +
-			(numberOfShellfishToExtractFromThatCohort * cohort oneIndividualTotalBiomass). "g"
-			
-		driedFleshOfExtractedShellfishToday :=
-            driedFleshOfExtractedShellfishToday +
-            (numberOfShellfishToExtractFromThatCohort
-                * cohort oneIndividualDryFleshWeight).
-		
-		numberOfExtractedShellfishToday := numberOfExtractedShellfishToday +
-			numberOfShellfishToExtractFromThatCohort.
-			
-		cohort removeShellfish: numberOfShellfishToExtractFromThatCohort.
-		catch add: cohort -> numberOfShellfishToExtractFromThatCohort.
-		].
+	numberOfExtractedShellfishToday := numberOfExtractedShellfishToday + numberOfShellfishes.
+	freshBiomassOfExtractedShellfishToday := freshBiomassOfExtractedShellfishToday
+		+ (numberOfShellfishes * aCohort oneIndividualTotalBiomass). "g"
+	driedFleshOfExtractedShellfishToday := driedFleshOfExtractedShellfishToday
+		+ (numberOfShellfishes * aCohort oneIndividualDryFleshWeight). "g"
 
-    numberOfExtractedShellfishToday := numberOfExtractedShellfishToday rounded.
-
-    ^ catch
+	aCohort removeShellfish: numberOfShellfishes.
+	^ numberOfShellfishes
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -409,6 +389,16 @@ PannFisher >> fish [
 	self extractShellfish.
 	self updateFishingIndicators.
 	self earnMoneyOutOfFishing
+]
+
+{ #category : 'fishing activity - fishing' }
+PannFisher >> fishableCohorts [
+	"The cohorts of my cell whose shellfishes are neither too small nor too big to be fished"
+
+	^ self cell shellfishPopulation cohorts select: [ :cohort |
+		  cohort shellfishSize
+			  between: self class minShellfishSize
+			  and: self class maxShellfishSize ]
 ]
 
 { #category : 'accessing' }
@@ -439,49 +429,36 @@ PannFisher >> goToFishingSpot [
 ]
 
 { #category : 'initialization' }
-PannFisher >> initialize [ 
+PannFisher >> initialize [
 
 	super initialize.
-	numberOfBasketsFishedPerHour := 0.
-	numberOfExtractedShellfishToday := 0.
+	self resetDailyCatch.
+	dailyEarnings := 0.
 	totalEarnings := 0.
 	daysWorked := 0.
-	self initializeProfile 
-	
+	self initializeProfile
 ]
 
 { #category : 'profile' }
 PannFisher >> initializeProfile [
+	"Draw my profile at random, according to the probability of each profile"
 
-	| rand cumulativeP1 cumulativeP2 cumulativeP3 |
-	
+	| rand cumulativeProbability |
 	"Pick a random number between 0 and 1"
 	rand := self random.
-	
-	"---------------------"
-	cumulativeP1 := self class probabilityOfVillageMudflatProfile.
-	
-	rand < cumulativeP1 ifTrue: [ 
-		profile := PannFisherVillageMudflatProfile new.
-		
-		"exit from this method"
-		^ self ].
-	
-	"---------------------"
-	cumulativeP2 := cumulativeP1 + self class probabilityOfMangroveMudflatProfile.
-	
-	rand < cumulativeP2 ifTrue: [ 
-		profile := PannFisherMangroveMudflatProfile new.
-		^ self ].
-	
-	"---------------------"
-	cumulativeP3 := cumulativeP2 + self class probabilityOfAdaptativeProfile.
-	
-	rand < cumulativeP3 ifTrue: [ 
-		profile := PannFisherAdaptativeProfile new.
-		^ self ].
-	
-	"---------------------"
+
+	cumulativeProbability := self class probabilityOfVillageMudflatProfile.
+	rand < cumulativeProbability ifTrue: [
+		^ profile := PannFisherVillageMudflatProfile new ].
+
+	cumulativeProbability := cumulativeProbability + self class probabilityOfMangroveMudflatProfile.
+	rand < cumulativeProbability ifTrue: [
+		^ profile := PannFisherMangroveMudflatProfile new ].
+
+	cumulativeProbability := cumulativeProbability + self class probabilityOfAdaptativeProfile.
+	rand < cumulativeProbability ifTrue: [
+		^ profile := PannFisherAdaptativeProfile new ].
+
 	profile := PannFisherUniqueProfile new
 ]
 
@@ -541,6 +518,15 @@ PannFisher >> recordEarnings [
 
 	totalEarnings := totalEarnings + dailyEarnings.
 	daysWorked := daysWorked + 1
+]
+
+{ #category : 'fishing activity - update indicators' }
+PannFisher >> resetDailyCatch [
+
+	freshBiomassOfExtractedShellfishToday := 0.
+	driedFleshOfExtractedShellfishToday := 0.
+	numberOfExtractedShellfishToday := 0.
+	numberOfBasketsFishedPerHour := 0
 ]
 
 { #category : 'accessing' }
@@ -604,17 +590,15 @@ PannFisher >> shouldFish [
 
 { #category : 'step      ' }
 PannFisher >> step [
-    freshBiomassOfExtractedShellfishToday := 0.
-    driedFleshOfExtractedShellfishToday := 0.
-    numberOfExtractedShellfishToday := 0.
-    numberOfBasketsFishedPerHour := 0.
-    dailyEarnings := 0.
 
-    self shouldFish
-        ifTrue: [ self fish ]
-        ifFalse: [ self workInVillage ].
+	self resetDailyCatch.
+	dailyEarnings := 0.
 
-    self recordEarnings.
+	self shouldFish
+		ifTrue: [ self fish ]
+		ifFalse: [ self workInVillage ].
+
+	self recordEarnings
 ]
 
 { #category : 'probes' }
@@ -659,15 +643,9 @@ PannFisher >> villageCells: aCollection [
 
 { #category : 'village activity' }
 PannFisher >> workInVillage [
-	"The fisher go to the fishing spot where she think she will earn the most"
-	
-	<action>
-	| village |
-	
-	village := self selectRandomlyFrom: villageCells.
-	
-	self moveTo: village.
-	dailyEarnings := 500. "earning from a working day in village"
-	
+	"The fisher spends the day in the village and earns a fixed wage"
 
+	<action>
+	self moveTo: (self selectRandomlyFrom: villageCells).
+	dailyEarnings := 500 "earning from a working day in village"
 ]

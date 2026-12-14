@@ -47,11 +47,10 @@ PannSare >> averageShellfishSize [
 
 	<probe>
 	| cohorts total |
-	cohorts := self populations flatCollect: [ :each | each cohorts ].
+	cohorts := self cohorts.
 	total := cohorts sum: #numberOfShellfishes.
 	total = 0 ifTrue: [ ^ 0 ].
-	^ (cohorts sum: [ :each |
-		   each shellfishSize * each numberOfShellfishes ]) / total
+	^ (cohorts sum: [ :each | each shellfishSize * each numberOfShellfishes ]) / total
 ]
 
 { #category : 'probes' }
@@ -212,6 +211,12 @@ PannSare >> closureStartDay [
 	^ closureStartDay
 ]
 
+{ #category : 'accessing' }
+PannSare >> cohorts [
+
+	^ self populations flatCollect: [ :each | each cohorts ]
+]
+
 { #category : 'probes' }
 PannSare >> densityOfShellfishes [
 	"In individuals per square metre"
@@ -220,11 +225,10 @@ PannSare >> densityOfShellfishes [
 	^ self numberOfShellfishes / (self plots sum: #area)
 ]
 
-{ #category : 'probes' }
+{ #category : 'accessing' }
 PannSare >> fishers [
 
-	^ self plots flatCollect: [ :each |
-		  each occupantsOfClass: PannFisher ]
+	^ self plots flatCollect: [ :each | each occupantsOfClass: PannFisher ]
 ]
 
 { #category : 'accessing' }
@@ -294,12 +298,9 @@ PannSare >> millionsOfShellfishFrom: aMinimumSize to: aMaximumSize [
 	"My shellfish whose size in mm is at least aMinimumSize and less than aMaximumSize"
 
 	| cohorts |
-	cohorts := self populations flatCollect: [ :each | each cohorts ].
-	^ (cohorts inject: 0 into: [ :sum :each |
-			   (each shellfishSize >= aMinimumSize and: [
-				    each shellfishSize < aMaximumSize ])
-				   ifTrue: [ sum + each numberOfShellfishes ]
-				   ifFalse: [ sum ] ]) / 1000000
+	cohorts := self cohorts select: [ :each |
+		           each shellfishSize >= aMinimumSize and: [ each shellfishSize < aMaximumSize ] ].
+	^ (cohorts inject: 0 into: [ :sum :each | sum + each numberOfShellfishes ]) / 1000000
 ]
 
 { #category : 'probes' }
@@ -363,10 +364,7 @@ PannSare >> plots [
 { #category : 'accessing' }
 PannSare >> populations [
 
-	| populations |
-	populations := self plots collect: #shellfishPopulation.
-	
-	^ populations.
+	^ self plots collect: #shellfishPopulation
 ]
 
 { #category : 'printing' }

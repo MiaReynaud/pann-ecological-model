@@ -23,81 +23,43 @@ PannPlot >> area: anObject [
 
 { #category : 'pov' }
 PannPlot >> aspectDefault: look [
-    <aspect>
 
-    | imageName |
-
-    imageName := state = #sea
-        ifTrue: [ 'seaPlot' ]
-        ifFalse: [
-            state = #village
-                ifTrue: [ 'villagePlot' ]
-                ifFalse: [
-                    state = #mudflat
-                        ifTrue: [ 'mudflatPlot' ]
-                        ifFalse: [ 'mangrovePlot' ] ] ].
-
-    look
-        image: (CMImage named: imageName);
-        borderThickness: 0.
+	<aspect>
+	look
+		image: (CMImage named: self stateImageName);
+		borderThickness: 0
 ]
 
 { #category : 'pov' }
 PannPlot >> aspectDensityOfPopulation: look [
-    <aspect>
-    | population density numberOfShells random image shell |
 
-    self aspectDefault: look.
+	<aspect>
+	| random image |
+	self aspectDefault: look.
+	self isMudflat ifFalse: [ ^ self ].
 
-    self isMudflat ifTrue: [
-        population := self shellfishPopulation.
-        density := population densityOfShellfishes.
-        numberOfShells := density rounded.
-
-        random := Random seed: self id.
-        image := CMImage named: 'mudflatPlot'.
-
-        numberOfShells timesRepeat: [
-            shell := (CMImage named: 'shellfish')
-                size: 0.05;
-                shift: (random next - 0.5) * 0.8
-                    @ ((random next - 0.5) * 0.8);
-                yourself.
-
-            image := image + shell.
-        ].
-
-        look image: image.
-    ].
+	random := Random seed: self id.
+	image := CMImage named: 'mudflatPlot'.
+	self shellfishPopulation densityOfShellfishes rounded timesRepeat: [
+		image := image + (self shellImageOfSize: 0.05 random: random) ].
+	look image: image
 ]
 
 { #category : 'pov' }
 PannPlot >> aspectDensityOfPopulationWithCohortDetail: look [
-    <aspect>
-    | population random image |
 
-    self aspectDefault: look.
+	<aspect>
+	| random image shellSize |
+	self aspectDefault: look.
+	self isMudflat ifFalse: [ ^ self ].
 
-    self isMudflat ifTrue: [
-        population := self shellfishPopulation.
-        random := Random seed: self id.
-        image := CMImage named: 'mudflatPlot'.
-
-        population cohorts do: [ :cohort |
-            cohort shellfishDensity rounded timesRepeat: [
-                | shell |
-                shell := (CMImage named: 'shellfish')
-                    size: (self imageSizeForShellfishSize: cohort shellfishSize);
-                    shift: (random next - 0.5) * 0.8
-                        @ ((random next - 0.5) * 0.8);
-                    yourself.
-
-                image := image + shell.
-            ].
-        ].
-
-        look image: image.
-    ].
+	random := Random seed: self id.
+	image := CMImage named: 'mudflatPlot'.
+	self shellfishPopulation cohorts do: [ :cohort |
+		shellSize := self imageSizeForShellfishSize: cohort shellfishSize.
+		cohort shellfishDensity rounded timesRepeat: [
+			image := image + (self shellImageOfSize: shellSize random: random) ] ].
+	look image: image
 ]
 
 { #category : 'pov' }
@@ -189,6 +151,16 @@ PannPlot >> sare [
     ^ self getAggregateType: PannSare
 ]
 
+{ #category : 'pov' }
+PannPlot >> shellImageOfSize: aSize random: aRandom [
+	"The image of one shellfish, at a random position in the cell"
+
+	^ (CMImage named: 'shellfish')
+		  size: aSize;
+		  shift: (aRandom next - 0.5) * 0.8 @ ((aRandom next - 0.5) * 0.8);
+		  yourself
+]
+
 { #category : 'accessing' }
 PannPlot >> shellfishPopulation [
 	"this method returns you the shellfish population in the cell "
@@ -207,4 +179,13 @@ PannPlot >> state [
 PannPlot >> state: anObject [
 
 	state := anObject
+]
+
+{ #category : 'pov' }
+PannPlot >> stateImageName [
+
+	self isSea ifTrue: [ ^ 'seaPlot' ].
+	self isVillage ifTrue: [ ^ 'villagePlot' ].
+	self isMudflat ifTrue: [ ^ 'mudflatPlot' ].
+	^ 'mangrovePlot'
 ]
