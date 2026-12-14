@@ -2,7 +2,6 @@ Class {
 	#name : 'PannPlot',
 	#superclass : 'CMCell',
 	#instVars : [
-		'season',
 		'state',
 		'area',
 		'data'
@@ -140,14 +139,14 @@ PannPlot >> beVillage [
 ]
 
 { #category : 'save data' }
-PannPlot >> collectData [
+PannPlot >> collectDataOn: calendar [
     | record sortedCohorts numbersAsWords |
     "Each record represents a row in a data table. It is a dictionary where key is a column name and value is the value (measurement) for that column. Using an OrderedDictionary ensures that columns are in the same order as we add them"
     record := OrderedDictionary new.
 
     record at: 'Sare name' put: self sare name.
-    record at: 'Actual month' put: season currentMonth.
-    record at: 'Actual day of the month' put: season currentDayOfMonth.
+    record at: 'Actual month' put: calendar currentMonth.
+    record at: 'Actual day of the month' put: calendar currentDayOfMonth.
     
     "We use sorted and not sort to make sure that we get a copy and don't change the original cohorts collection"
     "sortedCohorts := self shellfishPopulation cohorts
@@ -240,12 +239,6 @@ PannPlot >> saveDataToCsv: aFileReference [
     aFileReference writeStreamDo: [ :stream |
         stream nextPutAll: (',' join: columnNames); cr.
         data do: [ :row | stream nextPutAll: (',' join: row); cr ] ]
-]
-
-{ #category : 'accessing' }
-PannPlot >> season: aSeason [
-
-	season := aSeason
 ]
 
 { #category : 'accessing' }

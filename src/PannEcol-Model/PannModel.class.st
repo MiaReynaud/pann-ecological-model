@@ -20,7 +20,7 @@ Class {
 		'totalFisheableArea',
 		'numberOfFishersToAdd',
 		'todayTotalEarnings',
-		'season'
+		'calendar'
 	],
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
@@ -43,7 +43,7 @@ PannModel >> addShellfishes [
 
 
 	(self cells select: [ :c | c state = #mudflat ]) do: [ :cell |
-		 self newEntity: PannShellfishPopulation locatedAt: cell].
+		 (self newEntity: PannShellfishPopulation locatedAt: cell) calendar: calendar ].
 	
 
 ]
@@ -91,7 +91,7 @@ PannModel >> applyClosureForSareId: anId [
 
     sare isClosed ifTrue: [ ^ self ].
 
-    sare closeAtDay: season dayCounter.
+    sare closeAtDay: calendar dayCounter.
 ]
 
 { #category : 'management - closure' }
@@ -367,7 +367,7 @@ PannModel >> cohorts [
 
 { #category : 'social - population growth' }
 PannModel >> createNewFishers: aNumber [
-	"Create aNumber fishers on village cells and give them the mudflats and village cells they work on"
+	"Create aNumber fishers on village cells and give them the calendar, and the mudflats and village cells they work on"
 
 	| villageCells fishers |
 	aNumber > 0 ifFalse: [ ^ self ].
@@ -381,6 +381,7 @@ PannModel >> createNewFishers: aNumber [
 		
 	fishers do: [ :fisher |
 		fisher
+			calendar: calendar;
 			sares: self sares;
 			villageCells: villageCells ]
 ]
@@ -388,7 +389,7 @@ PannModel >> createNewFishers: aNumber [
 { #category : 'time   ' }
 PannModel >> dayCounter [
 
-	^ season dayCounter
+	^ calendar dayCounter
 ]
 
 { #category : 'probes ' }
@@ -492,7 +493,7 @@ PannModel >> init70x70CellsGrid [
 PannModel >> initCommon [
 	"A method that will be run by all init methods. It does not have the <init> pragma because it is not a standalone init method and can not be used to initialize the simulation on its own"
 	
-	season := self newEntity: PannSeason
+	calendar := self newEntity: PannCalendar
 ]
 
 { #category : 'init game grid' }
@@ -741,7 +742,7 @@ PannModel >> isSeedingDay [
 
 	| source |
 	self seedingEnabled ifFalse: [ ^ false ].
-	season isFishingPeriod ifFalse: [ ^ false ].
+	calendar isFishingPeriod ifFalse: [ ^ false ].
 
 	source := self seedingSareForId: self seedingSourceSareId.
 	source = (self seedingSareForId: self seedingDestinationSareId) ifTrue: [ ^ false ].
@@ -766,19 +767,6 @@ PannModel >> naturalDeathRate [
 PannModel >> naturalDeathRate: aValue [
 
 	naturalDeathRate := aValue
-]
-
-{ #category : 'instance creation' }
-PannModel >> newEntity: aClass [
-
-	| entity |
-	entity := super newEntity: aClass.
-	
-	"Give season to every new entity except the season itself"
-	aClass = PannSeason ifFalse: [ 
-		entity season: season ].
-	
-	^ entity
 ]
 
 { #category : 'probes ' }
@@ -1309,7 +1297,7 @@ PannModel >> step [
 	<control>
 	
 	"time steps"
-	season updateDate.
+	calendar updateDate.
 	
 	"managment steps"
 	self updateFishersPopulation.
@@ -1325,7 +1313,7 @@ PannModel >> step [
 		ifFalse: [ (self shuffled: self fishers) do: [ :fisher | fisher step ] ].
 	
 	"collect data"
-	self mudflats do: [ :each | each collectData ].
+	self mudflats do: [ :each | each collectDataOn: calendar ].
 	totalEarnings := totalEarnings + (self fishers sum: #dailyEarnings).
 	todayTotalEarnings := self fishers sum: #dailyEarnings.
 ]
@@ -1394,7 +1382,7 @@ PannModel >> updateFishersPopulation [
         numberOfFishersToAdd := 0
     ].	
 
-	season shouldApplyAnnualPopulationGrowth ifTrue: [
+	calendar isFirstDayOfYear ifTrue: [
 		self applyAnnualPopulationGrowth ]
 ]
 

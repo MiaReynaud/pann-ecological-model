@@ -60,6 +60,22 @@ PannModelTest >> testFisherAddedDuringARunCanWorkAndFish [
 ]
 
 { #category : 'tests' }
+PannModelTest >> testNewFishersArriveOnTheFirstOfJanuaryAndWork [
+	"The simulation starts on 1 November, so the 61st step is 1 January"
+
+	| before newFishers |
+	60 timesRepeat: [ model step ].
+	before := model fishers copy.
+	self assert: before size equals: model initialNumberOfFishers.
+
+	model step.
+	newFishers := model fishers reject: [ :each | before includes: each ].
+	self deny: newFishers isEmpty.
+	self assert:
+		(newFishers allSatisfy: [ :each | each dailyEarnings > 0 ])
+]
+
+{ #category : 'tests' }
 PannModelTest >> testSeedingMovesTheCatchToTheDestinationWithoutPay [
 
 	| source destination total sourceBefore destinationBefore |
@@ -94,16 +110,22 @@ PannModelTest >> testSeedingRequestWaitsForTheSourceToOpenAndRunsOnce [
 	source := model seedingSareForId: 1.
 	model
 		seedingSourceSareId: 1;
-		seedingDestinationSareId: 3.
-	self deny: model isSeedingDay.
-
-	model seedingEnabled: true.
+		seedingDestinationSareId: 3;
+		seedingEnabled: true.
 	source closeAtDay: model dayCounter.
-	self deny: model isSeedingDay.
+
+	model step.
+	self assert: model seedingEnabled.
+	self assert:
+		(model fishers anySatisfy: [ :each | each dailyEarnings > 0 ]).
 
 	source open.
-	self assert: model isSeedingDay.
+	model step.
+	self deny: model seedingEnabled.
+	self assert:
+		(model fishers allSatisfy: [ :each | each dailyEarnings = 0 ]).
 
-	model seed.
-	self deny: model isSeedingDay
+	model step.
+	self assert:
+		(model fishers anySatisfy: [ :each | each dailyEarnings > 0 ])
 ]

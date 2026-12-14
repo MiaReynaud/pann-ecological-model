@@ -2,9 +2,9 @@ Class {
 	#name : 'PannShellfishPopulation',
 	#superclass : 'CMAgent',
 	#instVars : [
-		'season',
 		'cohorts',
-		'densityHistory'
+		'densityHistory',
+		'calendar'
 	],
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
@@ -86,6 +86,12 @@ PannShellfishPopulation >> buildDensityEvolutionChartX: xCollection y: yCollecti
     chart ylabel: 'Densité (individus/m²)'.
 
     ^ chart
+]
+
+{ #category : 'accessing' }
+PannShellfishPopulation >> calendar: aCalendar [
+
+	calendar := aCalendar
 ]
 
 { #category : 'ecological methods  ' }
@@ -191,7 +197,7 @@ PannShellfishPopulation >> numberOfShellfishes [
 { #category : 'charts' }
 PannShellfishPopulation >> recordDensity [
 
-    densityHistory add: (season dayCounter -> self densityOfShellfishes).
+    densityHistory add: (calendar dayCounter -> self densityOfShellfishes).
 ]
 
 { #category : 'ecological methods  ' }
@@ -213,12 +219,6 @@ PannShellfishPopulation >> recruit [
 PannShellfishPopulation >> sare [ 
 
 	^ self cell sare.
-]
-
-{ #category : 'accessing' }
-PannShellfishPopulation >> season: aSeason [
-
-	season := aSeason
 ]
 
 { #category : 'charts' }
@@ -251,7 +251,7 @@ PannShellfishPopulation >> showCharts [
 { #category : 'step    ' }
 PannShellfishPopulation >> step [ 
 
-	season isRecruitDay ifTrue: [ self recruit ].
+	calendar isRecruitDay ifTrue: [ self recruit ].
 	self cohortDeath.
 	self recordDensity.
 ]

@@ -2,7 +2,6 @@ Class {
 	#name : 'PannFisher',
 	#superclass : 'CMAgent',
 	#instVars : [
-		'season',
 		'villageCells',
 		'sares',
 		'dailyEarnings',
@@ -13,7 +12,8 @@ Class {
 		'earningsHistory',
 		'numberOfBasketsFishedPerHour',
 		'basketsHistory',
-		'profile'
+		'profile',
+		'calendar'
 	],
 	#classInstVars : [
 		'minShellfishSize',
@@ -232,6 +232,12 @@ PannFisher >> buildChartBoxPlotX: xCollection y: yCollection [
 	^ chart
 ]
 
+{ #category : 'accessing' }
+PannFisher >> calendar: aCalendar [
+
+	calendar := aCalendar
+]
+
 { #category : 'fishing activity - fishing' }
 PannFisher >> chooseSareToFishOn [
     <playableAction>
@@ -447,25 +453,19 @@ PannFisher >> probabilityOfChoosing: aSare [
 { #category : 'fishing activity - update indicators' }
 PannFisher >> recordBaskets [
 
-    basketsHistory add: (season dayCounter -> numberOfBasketsFishedPerHour)
+    basketsHistory add: (calendar dayCounter -> numberOfBasketsFishedPerHour)
 ]
 
 { #category : 'fishing activity - earn money' }
 PannFisher >> recordEarnings [
 
-    earningsHistory add: (season dayCounter -> dailyEarnings).
+    earningsHistory add: (calendar dayCounter -> dailyEarnings).
 ]
 
 { #category : 'accessing' }
 PannFisher >> sares: aCollection [
 
 	sares := aCollection 
-]
-
-{ #category : 'accessing' }
-PannFisher >> season: aSeason [
-
-	season := aSeason
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -516,8 +516,8 @@ PannFisher >> selectWeightedSare: openSares [
 PannFisher >> shouldFish [
 	<playableAction>
 	
-	season isFishingPeriod ifFalse: [ ^ false ].
-	season isMbissa ifFalse: [ ^ false ].
+	calendar isFishingPeriod ifFalse: [ ^ false ].
+	calendar isMbissa ifFalse: [ ^ false ].
 	
 	"Generate a random number between 0 and 1, then compare it to my probability of fishing which is defined by my profile"
 	^ self random < profile probabilityOfFishing 

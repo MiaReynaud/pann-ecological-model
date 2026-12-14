@@ -2,7 +2,6 @@ Class {
 	#name : 'PannShellfishCohort',
 	#superclass : 'CMAgent',
 	#instVars : [
-		'season',
 		'shellfishAge',
 		'shellfishSize',
 		'oneIndividualTotalBiomass',
@@ -124,12 +123,6 @@ PannShellfishCohort >> removeShellfish: aNumber [
 PannShellfishCohort >> sare [ 
 
 	^ population cell sare.
-]
-
-{ #category : 'accessing' }
-PannShellfishCohort >> season: aSeason [
-
-	season := aSeason
 ]
 
 { #category : 'accessing' }

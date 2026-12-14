@@ -1,5 +1,44 @@
+"
+I am the calendar of a Pann simulation. I know the current date and answer questions about the time of the year, such as whether fishing is allowed today.
+
+## Responsibility:
+
+- I know the current day of the month, the current month and the number of days since the start of the simulation.
+- I move forward one day at a time.
+- I know the periods that matter for the fishery: the biological rest, the mbissa, the recruitment day and the first day of the year.
+
+## Collaborators: 
+
+- `PannModel` creates me, moves me forward at every step and gives me to the entities that need me.
+- `PannFisher` asks me whether it can fish today, and dates its records with me.
+- `PannShellfishPopulation` asks me whether today is the recruitment day, and dates its records with me.
+- `PannPlot` receives me as an argument when it collects data.
+
+## Public API and Key Messages
+
+- `updateDate` moves me forward one day. Only the model sends it.
+- `isFishingPeriod`, `isMbissa`, `isRecruitDay` and `isFirstDayOfYear` answer questions about today.
+- `currentDayOfMonth`, `currentMonth` and `dayCounter` give the date.
+
+```
+calendar := PannCalendar new.
+calendar updateDate.
+calendar currentDayOfMonth. ""2""
+calendar isFirstDayOfYear. ""false""
+```
+
+## Internal Representation
+
+- `currentDayOfMonth`: from 1 to 31.
+- `currentMonth`: from 1 to 12. A simulation starts in November.
+- `dayCounter`: the number of days since the start of the simulation.
+
+### Implementation Points
+
+I am a `CMAgent` so that the biological rest and the mbissa can be parameters of the simulation.
+"
 Class {
-	#name : 'PannSeason',
+	#name : 'PannCalendar',
 	#superclass : 'CMAgent',
 	#instVars : [
 		'currentDayOfMonth',
@@ -16,19 +55,19 @@ Class {
 }
 
 { #category : 'accessing' }
-PannSeason class >> biologicalRestDuration [
+PannCalendar class >> biologicalRestDuration [
     <parameterIntegerDefault: 4>
     ^ biologicalRestDuration
 ]
 
 { #category : 'accessing' }
-PannSeason class >> biologicalRestDuration: anObject [
+PannCalendar class >> biologicalRestDuration: anObject [
 
 	biologicalRestDuration := anObject
 ]
 
 { #category : 'management - biological resting period' }
-PannSeason class >> biologicalRestEndMonth [
+PannCalendar class >> biologicalRestEndMonth [
     | endMonth |
 
     endMonth :=
@@ -42,50 +81,50 @@ PannSeason class >> biologicalRestEndMonth [
 ]
 
 { #category : 'accessing' }
-PannSeason class >> biologicalRestStartMonth [
+PannCalendar class >> biologicalRestStartMonth [
     <parameterIntegerDefault: 7>
     ^ biologicalRestStartMonth
 ]
 
 { #category : 'accessing' }
-PannSeason class >> biologicalRestStartMonth: anObject [
+PannCalendar class >> biologicalRestStartMonth: anObject [
 
 	biologicalRestStartMonth := anObject
 ]
 
 { #category : 'accessing' }
-PannSeason class >> numberOfFishingDaysPerMbissa [
+PannCalendar class >> numberOfFishingDaysPerMbissa [
 	<parameterIntegerDefault: 10>
 
 	^ numberOfFishingDaysPerMbissa
 ]
 
 { #category : 'accessing' }
-PannSeason class >> numberOfFishingDaysPerMbissa: anObject [
+PannCalendar class >> numberOfFishingDaysPerMbissa: anObject [
 
 	numberOfFishingDaysPerMbissa := anObject
 ]
 
 { #category : 'accessing' }
-PannSeason >> currentDayOfMonth [
+PannCalendar >> currentDayOfMonth [
 
 	^ currentDayOfMonth
 ]
 
 { #category : 'accessing' }
-PannSeason >> currentMonth [
+PannCalendar >> currentMonth [
 
 	^ currentMonth
 ]
 
 { #category : 'accessing' }
-PannSeason >> dayCounter [
+PannCalendar >> dayCounter [
 
 	^ dayCounter
 ]
 
 { #category : 'initialization' }
-PannSeason >> initialize [
+PannCalendar >> initialize [
 
 	super initialize.
 	currentDayOfMonth := 1.
@@ -94,7 +133,13 @@ PannSeason >> initialize [
 ]
 
 { #category : 'testing' }
-PannSeason >> isFishingPeriod [
+PannCalendar >> isFirstDayOfYear [
+
+	^ currentMonth = 1 and: [ currentDayOfMonth = 1 ]
+]
+
+{ #category : 'testing' }
+PannCalendar >> isFishingPeriod [
     | restStart restEnd |
 
     restStart := self class biologicalRestStartMonth.
@@ -112,7 +157,7 @@ PannSeason >> isFishingPeriod [
 ]
 
 { #category : 'testing' }
-PannSeason >> isMbissa [
+PannCalendar >> isMbissa [
     "Return true if the current day is within a mbissa"
  
 	| cycleLength mbissaLength cycleDay |
@@ -123,20 +168,14 @@ PannSeason >> isMbissa [
 ]
 
 { #category : 'testing' }
-PannSeason >> isRecruitDay [
+PannCalendar >> isRecruitDay [
 "send true if its first of december"
 
 	^ (currentDayOfMonth = 1) and: [ currentMonth = 12 ]
 ]
 
-{ #category : 'testing' }
-PannSeason >> shouldApplyAnnualPopulationGrowth [
-
-	^ currentMonth = 1 and: [ currentDayOfMonth = 1 ]
-]
-
 { #category : 'time   ' }
-PannSeason >> updateDate [
+PannCalendar >> updateDate [
     "Move forward one day and update the month accordingly"
     | daysInMonth |
 
