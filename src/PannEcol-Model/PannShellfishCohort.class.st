@@ -14,6 +14,13 @@ Class {
 	#package : 'PannEcol-Model'
 }
 
+{ #category : 'fishing methods' }
+PannShellfishCohort >> addShellfish: aNumber [
+	"add this number of shellfishes to the cohort"
+
+	shellfishDensity := shellfishDensity + (aNumber / population cell area)
+]
+
 { #category : 'ecological methods  ' }
 PannShellfishCohort >> aging [ 
 

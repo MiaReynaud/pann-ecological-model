@@ -281,13 +281,15 @@ PannFisher >> earningsHistory: anObject [
 
 { #category : 'fishing activity - fishing' }
 PannFisher >> extractShellfish [ 
+	"Remove the shellfishes that the fisher catches in a day from the cell. Answer the catch as a collection of associations: cohort -> number of shellfishes"
 
-    | cohorts selectedCohorts numberOfSquareMetersToFish numberOfShellfishToExtractFromThatCohort |
+    | cohorts selectedCohorts numberOfSquareMetersToFish numberOfShellfishToExtractFromThatCohort catch |
 
 	cohorts := self cell shellfishPopulation cohorts.     
 
 	numberOfSquareMetersToFish := self class numberOfFishingHoursPerDay * self class fishedAreaPerHour.
 	
+	catch := OrderedCollection new.
 	freshBiomassOfExtractedShellfishToday := 0.
 	numberOfExtractedShellfishToday := 0.
 	numberOfBasketsFishedPerHour := 0.
@@ -316,15 +318,12 @@ PannFisher >> extractShellfish [
 			numberOfShellfishToExtractFromThatCohort.
 			
 		cohort removeShellfish: numberOfShellfishToExtractFromThatCohort.
-		
-		self cormasModel seedingActive ifTrue: [
-    		self cormasModel
-        		transferShellfish: numberOfShellfishToExtractFromThatCohort
-        		fromCohort: cohort 
-			].
+		catch add: cohort -> numberOfShellfishToExtractFromThatCohort.
 		].
 
     numberOfExtractedShellfishToday := numberOfExtractedShellfishToday rounded.
+
+    ^ catch
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -334,15 +333,7 @@ PannFisher >> fish [
 	
 	self extractShellfish.
 	self updateFishingIndicators.
-
-   self cormasModel seedingActive
-        ifTrue: [
-            dailyEarnings := 0
-        ]
-        ifFalse: [
-            self earnMoneyOutOfFishing
-        ].
-
+	self earnMoneyOutOfFishing
 ]
 
 { #category : 'accessing' }
@@ -356,23 +347,6 @@ PannFisher >> goToFishingSpot [
 	<action>
 	
 	 | openSare fishingSpot |
-
-	"If there is a seeding action planed this day, the fisher goes to the seeding mudflat"
-    self cormasModel seedingActive ifTrue: [
-        openSare := self cormasModel
-            seedingSareForId:
-                self cormasModel seedingSourceSareId.
-
-        openSare isClosed ifTrue: [ ^ self ].
-
-        openSare plots isEmpty ifTrue: [ ^ self ].
-
-        fishingSpot := self
-            selectRandomlyFrom: openSare plots.
-
-        self moveTo: fishingSpot.
-        ^ self
-    ].
 
 	"The fisher chooses the mudflat to fish on according to it's profile"
     openSare := self chooseSareToFishOn.
@@ -495,6 +469,26 @@ PannFisher >> season: aSeason [
 ]
 
 { #category : 'fishing activity - fishing' }
+PannFisher >> seedFrom: sourceSare to: destinationSare [
+	"Fish on the source mudflat and transfer the catch to the destination mudflat, without earning money"
+
+	| catch |
+	dailyEarnings := 0.
+
+	self moveTo: (self selectRandomlyFrom: sourceSare plots).
+	catch := self extractShellfish.
+	self updateFishingIndicators.
+
+	catch do: [ :cohortAndNumber |
+		(self selectRandomlyFrom: destinationSare plots) shellfishPopulation
+			addShellfish: cohortAndNumber value
+			fromCohort: cohortAndNumber key ].
+
+	self recordEarnings.
+	self recordBaskets
+]
+
+{ #category : 'fishing activity - fishing' }
 PannFisher >> selectWeightedSare: openSares [
     | totalProbability randomValue cumulativeProbability |
 
@@ -561,15 +555,9 @@ PannFisher >> step [
     numberOfBasketsFishedPerHour := 0.
     dailyEarnings := 0.
 
-    (self cormasModel seedingActive)
-        ifTrue: [
-            self fish
-        ]
-        ifFalse: [
-            self shouldFish
-                ifTrue: [ self fish ]
-                ifFalse: [ self workInVillage ]
-        ].
+    self shouldFish
+        ifTrue: [ self fish ]
+        ifFalse: [ self workInVillage ].
 
     self recordEarnings.
     self recordBaskets.

@@ -13,9 +13,6 @@ Class {
 		'seedingEnabled',
 		'seedingSourceSareId',
 		'seedingDestinationSareId',
-		'seedingPending',
-		'seedingActive',
-		'seedingExecutionDay',
 		'totalEarnings',
 		'shellfishGrowthRate',
 		'recruitmentRateMultiplier',
@@ -274,15 +271,6 @@ PannModel >> buildSareOfSingleSareGrid [
 	
 ]
 
-{ #category : 'management - seeding' }
-PannModel >> checkForSeedingRequest [
-
-    self seedingEnabled
-        ifTrue: [
-            seedingPending := true
-        ].
-]
-
 { #category : 'management - closure' }
 PannModel >> closeSare1 [
 	<parameterBooleanDefault: false>
@@ -516,9 +504,6 @@ PannModel >> initGameGrid [
 	self initCommon.
 	self makeAgentsScatteredInCells.
 	
-	"managment init"
-	seedingExecutionDay := -1.
-	
 	"create grid"
 	self
 		createGridNumberOfRows: 9
@@ -532,7 +517,6 @@ PannModel >> initGameGrid [
 	self addShellfishes.
 	self setCellAreaFromTotalFishableArea.
 	self createNewFishers: initialNumberOfFishers
-
 ]
 
 { #category : 'init single cell grid' }
@@ -747,10 +731,22 @@ PannModel >> initialize [
 
 	super initialize. 
 	
-	seedingPending := false.
-	seedingActive := false.
 	totalEarnings := 0.
 	todayTotalEarnings := 0.
+]
+
+{ #category : 'management - seeding' }
+PannModel >> isSeedingDay [
+	"Seeding was requested and today is the first day when it can be done: fishing is allowed and the source mudflat is open"
+
+	| source |
+	self seedingEnabled ifFalse: [ ^ false ].
+	season isFishingPeriod ifFalse: [ ^ false ].
+
+	source := self seedingSareForId: self seedingSourceSareId.
+	source = (self seedingSareForId: self seedingDestinationSareId) ifTrue: [ ^ false ].
+
+	^ source isClosed not
 ]
 
 { #category : 'accessing' }
@@ -905,15 +901,17 @@ PannModel >> saveCellDataToCsv [
 ]
 
 { #category : 'management - seeding' }
-PannModel >> seedingActive [
-	
-	^ seedingActive
-]
+PannModel >> seed [
+	"All fishers transfer their catch of the day from the source to the destination mudflat. The request is then switched off, so that seeding happens only once"
 
-{ #category : 'management - seeding' }
-PannModel >> seedingActive: anObject [
+	| source destination |
+	source := self seedingSareForId: self seedingSourceSareId.
+	destination := self seedingSareForId: self seedingDestinationSareId.
 
-	seedingActive := anObject
+	(self shuffled: self fishers) do: [ :fisher |
+		fisher seedFrom: source to: destination ].
+
+	self seedingEnabled: false
 ]
 
 { #category : 'management - seeding' }
@@ -940,30 +938,6 @@ PannModel >> seedingEnabled [
 PannModel >> seedingEnabled: aBoolean [
 
     seedingEnabled := aBoolean
-]
-
-{ #category : 'management - seeding' }
-PannModel >> seedingExecutionDay [
-
-	^ seedingExecutionDay
-]
-
-{ #category : 'management - seeding' }
-PannModel >> seedingExecutionDay: anObject [
-
-	seedingExecutionDay := anObject
-]
-
-{ #category : 'management - seeding' }
-PannModel >> seedingPending [
-
-	^ seedingPending
-]
-
-{ #category : 'management - seeding' }
-PannModel >> seedingPending: anObject [
-
-	seedingPending := anObject
 ]
 
 { #category : 'management - seeding' }
@@ -1341,13 +1315,14 @@ PannModel >> step [
 	self updateFishersPopulation.
 	self applyRequestedClosures.
     self updateClosures.
-	self updateSeeding.
 	
 	"agents steps"	
 	self cohorts do: [ :cohort | cohort step ].
 	self populations do: [ :population | population step ].
 	self sares do: [ :sare | sare step ].
-	(self shuffled: self fishers) do: [ :fisher | fisher step ].
+	self isSeedingDay
+		ifTrue: [ self seed ]
+		ifFalse: [ (self shuffled: self fishers) do: [ :fisher | fisher step ] ].
 	
 	"collect data"
 	self mudflats do: [ :each | each collectData ].
@@ -1388,53 +1363,6 @@ PannModel >> totalFisheableArea [
 PannModel >> totalFisheableArea: aValue [
 
 	totalFisheableArea := aValue
-]
-
-{ #category : 'management - seeding' }
-PannModel >> transferShellfish: aNumber fromCohort: sourceCohort [
-
-    | destination destinationPlot destinationPopulation
-      destinationCohort densityToAdd |
-
-    aNumber <= 0 ifTrue: [ ^ self ].
-
-    destination := self
-        seedingSareForId: self seedingDestinationSareId.
-
-    destinationPlot := self
-        selectRandomlyFrom: destination plots.
-
-    destinationPopulation := destinationPlot shellfishPopulation.
-
-    densityToAdd := aNumber / destinationPlot area.
-
-    destinationCohort := destinationPopulation cohorts
-        detect: [ :each |
-            each shellfishAge = sourceCohort shellfishAge
-                and: [
-                    each shellfishSize = sourceCohort shellfishSize
-                ]
-        ]
-        ifNone: [ nil ].
-
-    destinationCohort
-        ifNil: [
-            destinationCohort :=
-                self newEntity: PannShellfishCohort.
-
-            destinationCohort
-                population: destinationPopulation;
-                shellfishAge: sourceCohort shellfishAge;
-                shellfishSize: sourceCohort shellfishSize;
-                shellfishDensity: densityToAdd.
-
-            destinationPopulation cohorts
-                add: destinationCohort
-        ]
-        ifNotNil: [
-            destinationCohort shellfishDensity:
-                destinationCohort shellfishDensity + densityToAdd
-        ].
 ]
 
 { #category : 'management - closure' }
@@ -1487,39 +1415,4 @@ PannModel >> updateSareBiologicalParameters [
                         ifFalse: [ 10 ]
                 ]) * self recruitmentRateMultiplier
     ].
-]
-
-{ #category : 'management - seeding' }
-PannModel >> updateSeeding [
-    | source destination |
-
-    "Enregistrer la demande de l'utilisateur"
-    self seedingEnabled ifTrue: [
-        seedingPending := true.
-        self seedingEnabled: false
-    ].
-
-    "Une opération déjà commencée reste active pendant sa journée"
-    seedingActive ifTrue: [
-        season dayCounter > seedingExecutionDay ifTrue: [
-            seedingActive := false.
-            seedingPending := false
-        ].
-        ^ self
-    ].
-
-    seedingPending ifFalse: [ ^ self ].
-
-    "Attendre un jour où la pêche est autorisée"
-    season isFishingPeriod ifFalse: [ ^ self ].
-
-    source := self seedingSareForId: self seedingSourceSareId.
-    destination := self seedingSareForId: self seedingDestinationSareId.
-
-    source = destination ifTrue: [ ^ self ].
-    source isClosed ifTrue: [ ^ self ].
-
-    "Déclencher l'opération pour cette journée"
-    seedingActive := true.
-    seedingExecutionDay := season dayCounter.
 ]

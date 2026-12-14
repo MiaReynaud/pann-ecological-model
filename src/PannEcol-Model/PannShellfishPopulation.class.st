@@ -10,6 +10,28 @@ Class {
 	#package : 'PannEcol-Model'
 }
 
+{ #category : 'ecological methods' }
+PannShellfishPopulation >> addShellfish: aNumber fromCohort: sourceCohort [
+	"Add shellfishes coming from another population. They join the cohort of the same age and size, or form a new one"
+
+	| cohort |
+	aNumber <= 0 ifTrue: [ ^ self ].
+
+	cohort := cohorts
+		detect: [ :each |
+			each shellfishAge = sourceCohort shellfishAge
+				and: [ each shellfishSize = sourceCohort shellfishSize ] ]
+		ifNone: [
+			cohorts add: ((self newEntity: PannShellfishCohort)
+				population: self;
+				shellfishAge: sourceCohort shellfishAge;
+				shellfishSize: sourceCohort shellfishSize;
+				shellfishDensity: 0;
+				yourself) ].
+
+	cohort addShellfish: aNumber
+]
+
 { #category : 'pov' }
 PannShellfishPopulation >> aspectDefault: look [
     <aspect>
