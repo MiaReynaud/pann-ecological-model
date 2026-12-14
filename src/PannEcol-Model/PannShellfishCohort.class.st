@@ -152,6 +152,7 @@ PannShellfishCohort >> shellfishDensity: anObject [
 { #category : 'accessing' }
 PannShellfishCohort >> shellfishSize [
 
+	<probe>
 	^ shellfishSize
 ]
 

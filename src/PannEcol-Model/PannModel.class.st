@@ -265,6 +265,37 @@ PannModel >> buildSareOfSingleSareGrid [
 	
 ]
 
+{ #category : 'probes' }
+PannModel >> catchInKgFromSareId: anId [
+	"0 when the grid has no such mudflat"
+
+	^ self sares
+		  detect: [ :each | each id = anId ]
+		  ifFound: [ :sare | sare catchInKg ]
+		  ifNone: [ 0 ]
+]
+
+{ #category : 'probes' }
+PannModel >> catchInKgSare1 [
+
+	<probe>
+	^ self catchInKgFromSareId: 1
+]
+
+{ #category : 'probes' }
+PannModel >> catchInKgSare2 [
+
+	<probe>
+	^ self catchInKgFromSareId: 2
+]
+
+{ #category : 'probes' }
+PannModel >> catchInKgSare3 [
+
+	<probe>
+	^ self catchInKgFromSareId: 3
+]
+
 { #category : 'charts' }
 PannModel >> chartAvailableBiomass [
 	"How much shellfish is there on all the mudflats?"
@@ -292,6 +323,37 @@ PannModel >> chartCatch [
 ]
 
 { #category : 'charts' }
+PannModel >> chartCatchByMudflat [
+	"How much do the fishers take from each mudflat, day after day?"
+
+	<chart>
+	| mudflat1 mudflat2 mudflat3 |
+	mudflat1 := CMAreaSeries new
+		            x: #currentTimeStep y: #catchInKgSare1;
+		            label: 'Mudflat 1';
+		            color: self mudflat1Color;
+		            yourself.
+	mudflat2 := CMAreaSeries new
+		            x: #currentTimeStep y: #catchInKgSare2;
+		            label: 'Mudflat 2';
+		            color: self mudflat2Color;
+		            yourself.
+	mudflat3 := CMAreaSeries new
+		            x: #currentTimeStep y: #catchInKgSare3;
+		            label: 'Mudflat 3';
+		            color: self mudflat3Color;
+		            yourself.
+	^ CMChart new
+		  title: 'Daily catch from each mudflat';
+		  add: mudflat1;
+		  add: mudflat2;
+		  add: mudflat3;
+		  xTitle: 'Day';
+		  yTitle: 'Fresh weight (kg)';
+		  yourself
+]
+
+{ #category : 'charts' }
 PannModel >> chartEarnings [
 	"How much does a fisher earn per day, today and on average since the start?"
 
@@ -315,6 +377,87 @@ PannModel >> chartEarnings [
 ]
 
 { #category : 'charts' }
+PannModel >> chartEarningsByPlace [
+	"Where does a day of work pay the most?"
+
+	<chart>
+	| fishers |
+	fishers := CMBoxSeries new
+		           x: #place y: #earnings ofAll: PannFisher;
+		           color: PannFisher earningsColor;
+		           yourself.
+	^ CMChart new
+		  title: 'What a day pays in each place';
+		  add: fishers;
+		  lineAtY: 500 label: '';
+		  xTitle: 'Dashed line: the wage of a day in the village';
+		  yTitle: 'Earnings of a day (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartEarningsByProfile [
+	"Which profile of fisher earns the most?"
+
+	<chart>
+	| fishers |
+	fishers := CMBoxSeries new
+		           x: #profileName y: #averageEarnings ofAll: PannFisher;
+		           color: PannFisher earningsColor;
+		           atShownStep;
+		           yourself.
+	^ CMChart new
+		  title: 'Average daily earnings of each profile';
+		  add: fishers;
+		  yTitle: 'Earnings per day (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartGrowth [
+	"How long does each generation of shellfish grow before it can be fished?"
+
+	<chart>
+	| cohorts |
+	cohorts := CMLineSeries new
+		           x: #currentTimeStep
+		           y: #shellfishSize
+		           ofAll: PannShellfishCohort;
+		           color: PannSare mediumShellfishColor;
+		           yourself.
+	^ CMChart new
+		  title: 'The growth of each generation';
+		  add: cohorts;
+		  lineAtY: PannFisher minShellfishSize label: '' color: CMColor red;
+		  xTitle: 'Day';
+		  yTitle: 'Size (mm), fished from the red line';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartInequality [
+	"Do all the fishers earn about the same, or do some earn much more than others?"
+
+	<chart>
+	| fishers |
+	fishers := CMHistogramSeries new
+		           x: #averageEarnings ofAll: PannFisher;
+		           color: PannFisher earningsColor;
+		           atShownStep;
+		           yourself.
+	^ CMChart new
+		  title: 'How earnings are spread among the fishers';
+		  add: fishers;
+		  xTitle: 'Average earnings per day (FCFA)';
+		  yTitle: 'Fishers';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
 PannModel >> chartNumberOfFishers [
 	"How does the number of fishers grow?"
 
@@ -328,6 +471,49 @@ PannModel >> chartNumberOfFishers [
 ]
 
 { #category : 'charts' }
+PannModel >> chartPlaces [
+	"Where do the fishers spend their days?"
+
+	<chart>
+	| fishers |
+	fishers := CMAreaSeries new
+		           x: #currentTimeStep y: #place ofAll: PannFisher;
+		           category: 'Mudflat 1' color: self mudflat1Color;
+		           category: 'Mudflat 2' color: self mudflat2Color;
+		           category: 'Mudflat 3' color: self mudflat3Color;
+		           category: 'Village'
+		           color: (Color fromHexString: 'E4DFD6');
+		           yourself.
+	^ CMChart new
+		  title: 'Where the fishers spend the day';
+		  add: fishers;
+		  xTitle: 'Day';
+		  yTitle: 'Fishers';
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartProfilesByPlace [
+	"Which fishers are on each mudflat at the shown step?"
+
+	<chart>
+	| fishers |
+	fishers := CMBarSeries new
+		           x: #place y: #profileName ofAll: PannFisher;
+		           atShownStep;
+		           yourself.
+	PannFisherProfile subclasses do: [ :each |
+			| profile |
+			profile := each new.
+			fishers category: profile name color: profile color ].
+	^ CMChart new
+		  title: 'Who is where at the shown step';
+		  add: fishers;
+		  yTitle: 'Fishers';
+		  yourself
+]
+
+{ #category : 'charts' }
 PannModel >> chartShellfishDensity [
 	"How does the stock of each mudflat change?"
 
@@ -336,17 +522,17 @@ PannModel >> chartShellfishDensity [
 	mudflat1 := CMLineSeries new
 		            x: #currentTimeStep y: #shellfishDensitySare1;
 		            label: 'Mudflat 1';
-		            color: (Color fromHexString: 'EF0018');
+		            color: self mudflat1Color;
 		            yourself.
 	mudflat2 := CMLineSeries new
 		            x: #currentTimeStep y: #shellfishDensitySare2;
 		            label: 'Mudflat 2';
-		            color: (Color fromHexString: '00EF60');
+		            color: self mudflat2Color;
 		            yourself.
 	mudflat3 := CMLineSeries new
 		            x: #currentTimeStep y: #shellfishDensitySare3;
 		            label: 'Mudflat 3';
-		            color: (Color fromHexString: 'E6E600');
+		            color: self mudflat3Color;
 		            yourself.
 	^ CMChart new
 		  title: 'Shellfish density';
@@ -354,6 +540,37 @@ PannModel >> chartShellfishDensity [
 		  add: mudflat2;
 		  add: mudflat3;
 		  yTitle: 'Density (ind/m²)';
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartStockBySize [
+	"How do the shellfish born in December grow up, and how many are left when they are large?"
+
+	<chart>
+	| small medium large |
+	large := CMAreaSeries new
+		         x: #currentTimeStep y: #millionsOfLargeShellfish;
+		         label: '25 mm and more';
+		         color: PannSare largeShellfishColor;
+		         yourself.
+	medium := CMAreaSeries new
+		          x: #currentTimeStep y: #millionsOfMediumShellfish;
+		          label: '15 to 24 mm';
+		          color: PannSare mediumShellfishColor;
+		          yourself.
+	small := CMAreaSeries new
+		         x: #currentTimeStep y: #millionsOfSmallShellfish;
+		         label: 'Under 15 mm';
+		         color: PannSare smallShellfishColor;
+		         yourself.
+	^ CMChart new
+		  title: 'The stock by size';
+		  add: large;
+		  add: medium;
+		  add: small;
+		  xTitle: 'Day';
+		  yTitle: 'Millions of shellfish';
 		  yourself
 ]
 
@@ -835,6 +1052,48 @@ PannModel >> isSeedingDay [
 	source = (self seedingSareForId: self seedingDestinationSareId) ifTrue: [ ^ false ].
 
 	^ source isClosed not
+]
+
+{ #category : 'probes' }
+PannModel >> millionsOfLargeShellfish [
+	"25 mm and more"
+
+	<probe>
+	^ self sares sum: #millionsOfLargeShellfish
+]
+
+{ #category : 'probes' }
+PannModel >> millionsOfMediumShellfish [
+	"From 15 to 24 mm"
+
+	<probe>
+	^ self sares sum: #millionsOfMediumShellfish
+]
+
+{ #category : 'probes' }
+PannModel >> millionsOfSmallShellfish [
+	"Under 15 mm"
+
+	<probe>
+	^ self sares sum: #millionsOfSmallShellfish
+]
+
+{ #category : 'charts' }
+PannModel >> mudflat1Color [
+
+	^ CMColor orange
+]
+
+{ #category : 'charts' }
+PannModel >> mudflat2Color [
+
+	^ CMColor purple
+]
+
+{ #category : 'charts' }
+PannModel >> mudflat3Color [
+
+	^ CMColor tiffanyBlue
 ]
 
 { #category : 'ecol - natural mortality' }

@@ -11,6 +11,12 @@ PannFisherMangroveMudflatProfile >> color [
 	^ CMColor green
 ]
 
+{ #category : 'accessing' }
+PannFisherMangroveMudflatProfile >> name [
+
+	^ 'Mangrove mudflat'
+]
+
 { #category : 'as yet unclassified' }
 PannFisherMangroveMudflatProfile >> probabilityOfChoosingMudflat1 [ 
 

@@ -11,6 +11,12 @@ PannFisherProfile >> color [
 	self subclassResponsibility
 ]
 
+{ #category : 'accessing' }
+PannFisherProfile >> name [
+
+	self subclassResponsibility
+]
+
 { #category : 'as yet unclassified' }
 PannFisherProfile >> probabilityOfFishing [
 

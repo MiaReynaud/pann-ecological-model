@@ -11,7 +11,9 @@ Class {
 		'driedFleshOfExtractedShellfishToday',
 		'numberOfBasketsFishedPerHour',
 		'profile',
-		'calendar'
+		'calendar',
+		'totalEarnings',
+		'daysWorked'
 	],
 	#classInstVars : [
 		'minShellfishSize',
@@ -27,6 +29,13 @@ Class {
 	#category : 'PannEcol-Model',
 	#package : 'PannEcol-Model'
 }
+
+{ #category : 'charts' }
+PannFisher class >> earningsColor [
+	"The color of earnings in every chart"
+
+	^ Color fromHexString: 'C58B00'
+]
 
 { #category : 'accessing' }
 PannFisher class >> fishedAreaPerHour [
@@ -191,6 +200,15 @@ PannFisher >> aspectWhiteTriangle: look [
 ]
 
 { #category : 'probes' }
+PannFisher >> averageEarnings [
+	"What I earned per day, on average since my first day"
+
+	<probe>
+	daysWorked = 0 ifTrue: [ ^ 0 ].
+	^ totalEarnings / daysWorked
+]
+
+{ #category : 'probes' }
 PannFisher >> basketsPerHour [
 	"The baskets that I fished per hour today"
 
@@ -228,6 +246,67 @@ PannFisher >> chartEarnings [
 		  lineX: #currentTimeStep y: #earnings;
 		  xTitle: 'Temps de simulation';
 		  yTitle: 'Revenu (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannFisher >> chartEarningsAmongOthers [
+	"Do I earn more or less than the other fishers?"
+
+	<chart>
+	| others me |
+	others := CMLineSeries new
+		          x: #currentTimeStep y: #averageEarnings ofAll: PannFisher;
+		          color: (Color fromHexString: 'DDD8CE');
+		          yourself.
+	me := CMLineSeries new
+		      x: #currentTimeStep y: #averageEarnings;
+		      color: self class earningsColor;
+		      yourself.
+	^ CMChart new
+		  title: 'Mon revenu moyen parmi celui des autres';
+		  add: others;
+		  add: me;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Revenu moyen par jour (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannFisher >> chartEarningsByPlace [
+	"Where do I earn the most in a day?"
+
+	<chart>
+	| days |
+	days := CMBoxSeries new
+		        x: #place y: #earnings;
+		        color: self class earningsColor;
+		        yourself.
+	^ CMChart new
+		  title: 'Ce que me rapporte une journée selon le lieu';
+		  add: days;
+		  yTitle: 'Revenu d''une journée (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannFisher >> chartTotalEarnings [
+	"When does my money come in?"
+
+	<chart>
+	| total |
+	total := CMAreaSeries new
+		         x: #currentTimeStep y: #totalEarnings;
+		         color: self class earningsColor;
+		         yourself.
+	^ CMChart new
+		  title: 'Revenus cumulés';
+		  add: total;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Revenu total (FCFA)';
 		  hideLegend;
 		  yourself
 ]
@@ -365,6 +444,8 @@ PannFisher >> initialize [
 	super initialize.
 	numberOfBasketsFishedPerHour := 0.
 	numberOfExtractedShellfishToday := 0.
+	totalEarnings := 0.
+	daysWorked := 0.
 	self initializeProfile 
 	
 ]
@@ -420,6 +501,15 @@ PannFisher >> numberOfExtractedShellfishToday [
 	^ numberOfExtractedShellfishToday
 ]
 
+{ #category : 'probes' }
+PannFisher >> place [
+	"Where I spent the day: in the village, or on one of the mudflats"
+
+	<probe>
+	self cell isVillage ifTrue: [ ^ 'Village' ].
+	^ self cell sare printString
+]
+
 { #category : 'fishing activity - fishing' }
 PannFisher >> probabilityOfChoosing: aSare [
 
@@ -436,6 +526,21 @@ PannFisher >> probabilityOfChoosing: aSare [
     ].
 
     ^ 0
+]
+
+{ #category : 'probes' }
+PannFisher >> profileName [
+
+	<probe>
+	^ profile name
+]
+
+{ #category : 'fishing activity - earn money' }
+PannFisher >> recordEarnings [
+	"Keep what my average earnings are computed from"
+
+	totalEarnings := totalEarnings + dailyEarnings.
+	daysWorked := daysWorked + 1
 ]
 
 { #category : 'accessing' }
@@ -458,7 +563,9 @@ PannFisher >> seedFrom: sourceSare to: destinationSare [
 	catch do: [ :cohortAndNumber |
 		(self selectRandomlyFrom: destinationSare plots) shellfishPopulation
 			addShellfish: cohortAndNumber value
-			fromCohort: cohortAndNumber key ]
+			fromCohort: cohortAndNumber key ].
+
+	self recordEarnings
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -506,6 +613,16 @@ PannFisher >> step [
     self shouldFish
         ifTrue: [ self fish ]
         ifFalse: [ self workInVillage ].
+
+    self recordEarnings.
+]
+
+{ #category : 'probes' }
+PannFisher >> totalEarnings [
+	"What I earned since my first day"
+
+	<probe>
+	^ totalEarnings
 ]
 
 { #category : 'fishing activity - update indicators' }
