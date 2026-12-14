@@ -17,7 +17,7 @@ Or execute this in a Playground (select it and press Ctrl+D, or Cmd+D on Mac):
 
 ```st
 CMWorkspace currentOrChoose
-	installModelFrom: 'https://github.com/olekscode/pann-ecological-model'
+	installModelFrom: 'https://github.com/MiaReynaud/pann-ecological-model'
 ```
 
 ### Role-Playing Game
