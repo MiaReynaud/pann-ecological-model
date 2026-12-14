@@ -9,9 +9,7 @@ Class {
 		'numberOfExtractedShellfishToday',
 		'freshBiomassOfExtractedShellfishToday',
 		'driedFleshOfExtractedShellfishToday',
-		'earningsHistory',
 		'numberOfBasketsFishedPerHour',
-		'basketsHistory',
 		'profile',
 		'calendar'
 	],
@@ -192,44 +190,12 @@ PannFisher >> aspectWhiteTriangle: look [
 		borderColor: Color black.
 ]
 
-{ #category : 'charts' }
-PannFisher >> buildBasketsChartX: xCollection y: yCollection [
-    | x y chart plot |
+{ #category : 'probes' }
+PannFisher >> basketsPerHour [
+	"The baskets that I fished per hour today"
 
-    x := xCollection ifEmpty: [ #(0) ].
-    y := yCollection ifEmpty: [ #(0) ].
-
-    chart := RSCompositeChart new.
-    plot := RSLinePlot new x: x y: y.
-    plot color: CMColor azure.
-    plot width: 1.5.
-    chart add: plot.
-
-    chart title: 'Évolution du nombre de bassines pêchées par heure'.
-    chart xlabel: 'Temps de simulation'.
-    chart ylabel: 'Bassines / heure'.
-
-    ^ chart
-]
-
-{ #category : 'charts' }
-PannFisher >> buildChartBoxPlotX: xCollection y: yCollection [
-	| x y chart plot |
-
-	x := xCollection ifEmpty: [ #(0) ].
-	y := yCollection ifEmpty: [ #(0) ].
-
-	chart := RSCompositeChart new.
-	plot := RSLinePlot new x: x y: y.
-	plot color: CMColor azure.
-	plot width: 1.5.
-	chart add: plot.
-
-	chart title: 'Évolution des revenus'.
-	chart xlabel: 'Temps de simulation'.
-	chart ylabel: 'Revenu (FCFA)'.
-
-	^ chart
+	<probe>
+	^ numberOfBasketsFishedPerHour
 ]
 
 { #category : 'accessing' }
@@ -238,9 +204,36 @@ PannFisher >> calendar: aCalendar [
 	calendar := aCalendar
 ]
 
+{ #category : 'charts' }
+PannFisher >> chartBaskets [
+	"How many baskets do I fish per hour each day?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Évolution du nombre de bassines pêchées par heure';
+		  lineX: #currentTimeStep y: #basketsPerHour;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Bassines / heure';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannFisher >> chartEarnings [
+	"How much do I earn each day?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Évolution des revenus';
+		  lineX: #currentTimeStep y: #earnings;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Revenu (FCFA)';
+		  hideLegend;
+		  yourself
+]
+
 { #category : 'fishing activity - fishing' }
 PannFisher >> chooseSareToFishOn [
-    <playableAction>
     | openSares |
 
     openSares := sares select: [ :sare |
@@ -273,16 +266,13 @@ PannFisher >> earnMoneyOutOfFishing [
     ^ dailyEarnings
 ]
 
-{ #category : 'fishing activity - earn money' }
-PannFisher >> earningsHistory [
+{ #category : 'probes' }
+PannFisher >> earnings [
+	"What I earned today. 0 at the init, before my first day"
 
-	^ earningsHistory
-]
-
-{ #category : 'fishing activity - earn money' }
-PannFisher >> earningsHistory: anObject [
-
-	earningsHistory := anObject
+	<probe>
+	self currentTimeStep = 0 ifTrue: [ ^ 0 ].
+	^ dailyEarnings
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -375,8 +365,6 @@ PannFisher >> initialize [
 	super initialize.
 	numberOfBasketsFishedPerHour := 0.
 	numberOfExtractedShellfishToday := 0.
-	earningsHistory := OrderedCollection new.
-	basketsHistory := OrderedCollection new.
 	self initializeProfile 
 	
 ]
@@ -450,18 +438,6 @@ PannFisher >> probabilityOfChoosing: aSare [
     ^ 0
 ]
 
-{ #category : 'fishing activity - update indicators' }
-PannFisher >> recordBaskets [
-
-    basketsHistory add: (calendar dayCounter -> numberOfBasketsFishedPerHour)
-]
-
-{ #category : 'fishing activity - earn money' }
-PannFisher >> recordEarnings [
-
-    earningsHistory add: (calendar dayCounter -> dailyEarnings).
-]
-
 { #category : 'accessing' }
 PannFisher >> sares: aCollection [
 
@@ -482,10 +458,7 @@ PannFisher >> seedFrom: sourceSare to: destinationSare [
 	catch do: [ :cohortAndNumber |
 		(self selectRandomlyFrom: destinationSare plots) shellfishPopulation
 			addShellfish: cohortAndNumber value
-			fromCohort: cohortAndNumber key ].
-
-	self recordEarnings.
-	self recordBaskets
+			fromCohort: cohortAndNumber key ]
 ]
 
 { #category : 'fishing activity - fishing' }
@@ -497,7 +470,7 @@ PannFisher >> selectWeightedSare: openSares [
 
     totalProbability = 0 ifTrue: [ ^ nil ].
 
-    randomValue := Random new next * totalProbability.
+    randomValue := self random * totalProbability.
     cumulativeProbability := 0.
 
     openSares do: [ :sare |
@@ -514,37 +487,12 @@ PannFisher >> selectWeightedSare: openSares [
 
 { #category : 'decisions' }
 PannFisher >> shouldFish [
-	<playableAction>
-	
+
 	calendar isFishingPeriod ifFalse: [ ^ false ].
 	calendar isMbissa ifFalse: [ ^ false ].
 	
 	"Generate a random number between 0 and 1, then compare it to my probability of fishing which is defined by my profile"
-	^ self random < profile probabilityOfFishing 
-]
-
-{ #category : 'charts' }
-PannFisher >> showCharts [
-	<action>
-	
-	| chart basketsChart |
-	
-	chart := self
-		buildChartBoxPlotX: (earningsHistory collect: [ :point | point key ] )
-		y: (earningsHistory collect: [ :point | point value ] ). 
-	
-	chart build.
-	chart canvas openWithTitle: self asString.
-	
-	basketsChart := self
-        buildBasketsChartX:
-            (basketsHistory collect: [ :point | point key ])
-        y:
-            (basketsHistory collect: [ :point | point value ]).
-
-   basketsChart build.
-   basketsChart canvas openWithTitle:
-        self asString , ' - Évolution des bassines'.
+	^ self random < profile probabilityOfFishing
 ]
 
 { #category : 'step      ' }
@@ -558,9 +506,6 @@ PannFisher >> step [
     self shouldFish
         ifTrue: [ self fish ]
         ifFalse: [ self workInVillage ].
-
-    self recordEarnings.
-    self recordBaskets.
 ]
 
 { #category : 'fishing activity - update indicators' }

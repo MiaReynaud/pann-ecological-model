@@ -32,12 +32,6 @@ PannModel class >> modelName [
 	^ 'Pann'
 ]
 
-{ #category : 'accessing' }
-PannModel class >> prefix [
-
-	^ 'PE'
-]
-
 { #category : 'init  ' }
 PannModel >> addShellfishes [
 
@@ -125,9 +119,24 @@ PannModel >> applyStatesFromMatrix: aMatrix [
 ]
 
 { #category : 'probes ' }
-PannModel >> averageDailyEarningsOfCurrentTimeStepProbe [
+PannModel >> averageDailyEarnings [
 
-   <probeNamed: 'Evolution of average daily earnings' color: '0000FF'>
+<probe>
+
+	| result |
+
+	(self currentTimeStep = 0) ifTrue: [ ^ 0 ].
+	(self numberOfFishers = 0) ifTrue: [ ^ 0 ].
+    
+   result := (totalEarnings / self numberOfFishers / self currentTimeStep) asFloat.
+
+	^ result rounded
+]
+
+{ #category : 'probes ' }
+PannModel >> averageDailyEarningsOfCurrentTimeStep [
+
+   <probe>
 
     | result |
 
@@ -142,29 +151,14 @@ PannModel >> averageDailyEarningsOfCurrentTimeStepProbe [
 ]
 
 { #category : 'probes ' }
-PannModel >> averageDailyEarningsProbe [
+PannModel >> averageNumberOfCohorts [ 
 
-<probeNamed: 'Average daily earnings' color: '0000FF'>
-
-	| result |
-
-	(self currentTimeStep = 0) ifTrue: [ ^ 0 ].
-	(self numberOfFishers = 0) ifTrue: [ ^ 0 ].
-    
-   result := (totalEarnings / self numberOfFishers / self currentTimeStep) asFloat.
-
-	^ result rounded
-]
-
-{ #category : 'probes ' }
-PannModel >> averageNumberOfCohortsProbe [ 
-
-	<probeNamed: 'Average number of cohorts' color: '00B44C'>
+	<probe>
 	
     | pops result |
 
     pops := self @@ PannShellfishPopulation.
-    result := (pops collect: [:pop | pop averageNumberOfCohortsProbe]) average.
+    result := (pops collect: [:pop | pop numberOfCohorts]) average.
 
 	^ result roundTo: 0.1
 ]
@@ -269,6 +263,98 @@ PannModel >> buildSareOfSingleSareGrid [
 	
 	self initialiseSareAttributesOfSingleSareGrid.
 	
+]
+
+{ #category : 'charts' }
+PannModel >> chartAvailableBiomass [
+	"How much shellfish is there on all the mudflats?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Total available biomass';
+		  lineX: #currentTimeStep y: #totalAvailableFreshBiomass;
+		  yTitle: 'Fresh biomass (g)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartCatch [
+	"How much do all the fishers catch each day?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Catch of all the fishers';
+		  lineX: #currentTimeStep y: #freshBiomassOfExtractedShellfish;
+		  yTitle: 'Fresh biomass (g/day)';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartEarnings [
+	"How much does a fisher earn per day, today and on average since the start?"
+
+	<chart>
+	| today sinceStart |
+	today := CMLineSeries new
+		         x: #currentTimeStep
+		         y: #averageDailyEarningsOfCurrentTimeStep;
+		         label: 'Today';
+		         yourself.
+	sinceStart := CMLineSeries new
+		              x: #currentTimeStep y: #averageDailyEarnings;
+		              label: 'Average since the start';
+		              yourself.
+	^ CMChart new
+		  title: 'Average daily earnings of a fisher';
+		  add: today;
+		  add: sinceStart;
+		  yTitle: 'Earnings (FCFA)';
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartNumberOfFishers [
+	"How does the number of fishers grow?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Number of fishers';
+		  lineX: #currentTimeStep y: #numberOfFishers;
+		  yTitle: 'Fishers';
+		  hideLegend;
+		  yourself
+]
+
+{ #category : 'charts' }
+PannModel >> chartShellfishDensity [
+	"How does the stock of each mudflat change?"
+
+	<chart>
+	| mudflat1 mudflat2 mudflat3 |
+	mudflat1 := CMLineSeries new
+		            x: #currentTimeStep y: #shellfishDensitySare1;
+		            label: 'Mudflat 1';
+		            color: (Color fromHexString: 'EF0018');
+		            yourself.
+	mudflat2 := CMLineSeries new
+		            x: #currentTimeStep y: #shellfishDensitySare2;
+		            label: 'Mudflat 2';
+		            color: (Color fromHexString: '00EF60');
+		            yourself.
+	mudflat3 := CMLineSeries new
+		            x: #currentTimeStep y: #shellfishDensitySare3;
+		            label: 'Mudflat 3';
+		            color: (Color fromHexString: 'E6E600');
+		            yourself.
+	^ CMChart new
+		  title: 'Shellfish density';
+		  add: mudflat1;
+		  add: mudflat2;
+		  add: mudflat3;
+		  yTitle: 'Density (ind/m²)';
+		  yourself
 ]
 
 { #category : 'management - closure' }
@@ -393,9 +479,9 @@ PannModel >> dayCounter [
 ]
 
 { #category : 'probes ' }
-PannModel >> densityOfShellfishInFirstCohortProbe [
+PannModel >> densityOfShellfishInFirstCohort [
 
-<probeNamed: 'Density of shellfish in the first cohort of the first population (ind/m²)' color: 'B784FF'>
+<probe>
     
     | cohorts result |
     cohorts := (self @@ PannShellfishCohort).
@@ -408,9 +494,9 @@ PannModel >> densityOfShellfishInFirstCohortProbe [
 ]
 
 { #category : 'probes ' }
-PannModel >> densityOfShellfishInFirstPopulationProbe [
+PannModel >> densityOfShellfishInFirstPopulation [
 
-<probeNamed: 'Density of shellfish in the first population ind/m²' color: 'F3A5FF'>
+<probe>
     
     | population result |
     population := (self @@ PannShellfishPopulation ).
@@ -429,9 +515,9 @@ PannModel >> fishers [
 ]
 
 { #category : 'probes ' }
-PannModel >> freshBiomassOfExtractedShellfishProbe [
+PannModel >> freshBiomassOfExtractedShellfish [
 
-<probeNamed: ' Fresh biomass extracted today by all the fishers (g)' color: 'CC2E85'>
+<probe>
     
     | fishers result |
     fishers := self @@ PannFisher.
@@ -501,6 +587,7 @@ PannModel >> initGameGrid [
 	"This method is used to define the initial environment of a simulation. It will be executed once when the simulation is initialized."
 
 	<init>
+	<perspective: #perspectiveFishers>
 	
 	self initCommon.
 	self makeAgentsScatteredInCells.
@@ -750,12 +837,6 @@ PannModel >> isSeedingDay [
 	^ source isClosed not
 ]
 
-{ #category : 'accessing' }
-PannModel >> mudflats [
-
-	^ self cells select: [ :each | each isMudflat ]
-]
-
 { #category : 'ecol - natural mortality' }
 PannModel >> naturalDeathRate [
     <parameterFloatDefault: 0.00219>
@@ -770,9 +851,9 @@ PannModel >> naturalDeathRate: aValue [
 ]
 
 { #category : 'probes ' }
-PannModel >> numberOfExtractedShellfishProbe [
+PannModel >> numberOfExtractedShellfish [
 
-<probeNamed: 'Number of extracted shellfish' color: '00FFF3'>
+<probe>
     
     | fishers result |
     fishers := self @@ PannFisher.
@@ -782,18 +863,11 @@ PannModel >> numberOfExtractedShellfishProbe [
 	^result rounded
 ]
 
-{ #category : 'social - population growth' }
+{ #category : 'probes ' }
 PannModel >> numberOfFishers [
 
+    <probe>
     ^ (self @@ PannFisher) size
-]
-
-{ #category : 'probes ' }
-PannModel >> numberOfFishersProbe [
-
-	<probeNamed: 'Number of fishers' color: '00B44C'>
-	
-    ^ self numberOfFishers
 ]
 
 { #category : 'social - add fishers' }
@@ -809,9 +883,9 @@ PannModel >> numberOfFishersToAdd: aValue [
 ]
 
 { #category : 'probes ' }
-PannModel >> numberOfShellfishInFirstCohortProbe [
+PannModel >> numberOfShellfishInFirstCohort [
 
-<probeNamed: 'Number of shellfish in the first cohort of the first population' color: '0000FF'>
+<probe>
     
     | cohorts result |
     cohorts := (self @@ PannShellfishCohort).
@@ -824,9 +898,9 @@ PannModel >> numberOfShellfishInFirstCohortProbe [
 ]
 
 { #category : 'probes ' }
-PannModel >> numberOfShellfishInFirstPopulationProbe [
+PannModel >> numberOfShellfishInFirstPopulation [
 
-<probeNamed: 'Number of shellfish in the first population' color: 'E67E22'>
+<probe>
     
     | population result |
     population := (self @@ PannShellfishPopulation ).
@@ -836,6 +910,39 @@ PannModel >> numberOfShellfishInFirstPopulationProbe [
         ifNotEmpty: [ population first numberOfShellfishes ].
 
 	^result rounded
+]
+
+{ #category : 'perspectives' }
+PannModel >> perspectiveFishers [
+	"Who is fishing today, and who works in the village?"
+
+	<perspective>
+	^ CMPerspective new
+		  show: PannPlot as: #aspectDefault:;
+		  show: PannFisher as: #aspectImageFisher:;
+		  yourself
+]
+
+{ #category : 'perspectives' }
+PannModel >> perspectiveProfiles [
+	"Where do the fishers of each profile go?"
+
+	<perspective>
+	^ CMPerspective new
+		  show: PannPlot as: #aspectDefault:;
+		  show: PannFisher as: #aspectProfile:;
+		  yourself
+]
+
+{ #category : 'perspectives' }
+PannModel >> perspectiveStock [
+	"Where are the shellfish?"
+
+	<perspective>
+	^ CMPerspective new
+		  show: PannPlot as: #aspectDensityOfPopulationWithCohortDetail:;
+		  hide: PannFisher;
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -872,22 +979,6 @@ PannModel >> sares [
 	^ self @@ PannSare
 ]
 
-{ #category : 'collect data' }
-PannModel >> saveCellDataToCsv [
-    | folder file |
-     "Provide the path to a folder where you want to save your data"
-    folder := 'D:\data_pann' asFileReference.
-
-   "If your folder does not exist, it will be created"
-    folder ensureCreateDirectory.
-    
-    self cells
-        select: [ :each | each isMudflat ]
-        thenDo: [ :each |
-            file := folder / ('data-mudflat', each id asString, '.csv').
-            each saveDataToCsv: file ].
-]
-
 { #category : 'management - seeding' }
 PannModel >> seed [
 	"All fishers transfer their catch of the day from the source to the destination mudflat. The request is then switched off, so that seeding happens only once"
@@ -896,7 +987,7 @@ PannModel >> seed [
 	source := self seedingSareForId: self seedingSourceSareId.
 	destination := self seedingSareForId: self seedingDestinationSareId.
 
-	(self shuffled: self fishers) do: [ :fisher |
+	self askAll: PannFisher toDo: [ :fisher |
 		fisher seedFrom: source to: destination ].
 
 	self seedingEnabled: false
@@ -987,8 +1078,8 @@ PannModel >> setCloseSareId: anId to: aBoolean [
 ]
 
 { #category : 'probes ' }
-PannModel >> shellfishDensitySare1Probe [
-    <probeNamed: 'Shellfish density - Mudflat 1 (ind/m²)' color: 'ef0018'>
+PannModel >> shellfishDensitySare1 [
+    <probe>
 
     | sare totalIndividuals totalArea result |
 
@@ -1020,8 +1111,8 @@ PannModel >> shellfishDensitySare1Probe [
 ]
 
 { #category : 'probes ' }
-PannModel >> shellfishDensitySare2Probe [
-    <probeNamed: 'Shellfish density - Mudflat 2 (ind/m²)' color: '00ef60'>
+PannModel >> shellfishDensitySare2 [
+    <probe>
 
     | sare totalIndividuals totalArea result |
 
@@ -1053,8 +1144,8 @@ PannModel >> shellfishDensitySare2Probe [
 ]
 
 { #category : 'probes ' }
-PannModel >> shellfishDensitySare3Probe [
-    <probeNamed: 'Shellfish density - Mudflat 3 (ind/m²)' color: 'e6e600'>
+PannModel >> shellfishDensitySare3 [
+    <probe>
 
     | sare totalIndividuals totalArea result |
 
@@ -1112,9 +1203,9 @@ PannModel >> shouldCloseSareId: anId [
 ]
 
 { #category : 'probes ' }
-PannModel >> sizeOfShellfishInFirstCohortProbe [
+PannModel >> sizeOfShellfishInFirstCohort [
 
-<probeNamed: 'Size of the super individual of the cohort (mm)' color: '0000FF'>
+<probe>
     
     | cohorts result |
     cohorts := (self @@ PannShellfishCohort).
@@ -1305,22 +1396,20 @@ PannModel >> step [
     self updateClosures.
 	
 	"agents steps"	
-	self cohorts do: [ :cohort | cohort step ].
-	self populations do: [ :population | population step ].
-	self sares do: [ :sare | sare step ].
+	self askInOrder: PannShellfishCohort toDo: #step.
+	self askInOrder: PannShellfishPopulation toDo: #step.
 	self isSeedingDay
 		ifTrue: [ self seed ]
-		ifFalse: [ (self shuffled: self fishers) do: [ :fisher | fisher step ] ].
+		ifFalse: [ self askAll: PannFisher toDo: #step ].
 	
 	"collect data"
-	self mudflats do: [ :each | each collectDataOn: calendar ].
 	totalEarnings := totalEarnings + (self fishers sum: #dailyEarnings).
 	todayTotalEarnings := self fishers sum: #dailyEarnings.
 ]
 
 { #category : 'probes ' }
-PannModel >> totalAvailableFreshBiomassProbe [
-    <probeNamed: 'Total available fresh biomass (g)' color: '2E86C1'>
+PannModel >> totalAvailableFreshBiomass [
+    <probe>
 
     | populations result |
 

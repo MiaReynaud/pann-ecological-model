@@ -3,7 +3,6 @@ Class {
 	#superclass : 'CMAgent',
 	#instVars : [
 		'cohorts',
-		'densityHistory',
 		'calendar'
 	],
 	#category : 'PannEcol-Model',
@@ -40,12 +39,6 @@ PannShellfishPopulation >> aspectDefault: look [
         color: (Color gray alpha: 0.1)
 ]
 
-{ #category : 'cohort counter ' }
-PannShellfishPopulation >> averageNumberOfCohortsProbe [
-
-	^ self cohorts size.
-]
-
 { #category : 'charts' }
 PannShellfishPopulation >> buildChartBoxPlotX: xCollection y: yCollection [
 	
@@ -68,30 +61,24 @@ PannShellfishPopulation >> buildChartBoxPlotX: xCollection y: yCollection [
 	^ chart
 ]
 
-{ #category : 'charts' }
-PannShellfishPopulation >> buildDensityEvolutionChartX: xCollection y: yCollection [
-    | x y chart plot |
-
-    x := xCollection ifEmpty: [ #(0) ].
-    y := yCollection ifEmpty: [ #(0) ].
-
-    chart := RSCompositeChart new.
-    plot := RSLinePlot new x: x y: y.
-    plot color: CMColor azure.
-    plot width: 1.5.
-    chart add: plot.
-
-    chart title: 'Évolution de la densité de la population'.
-    chart xlabel: 'Temps de simulation'.
-    chart ylabel: 'Densité (individus/m²)'.
-
-    ^ chart
-]
-
 { #category : 'accessing' }
 PannShellfishPopulation >> calendar: aCalendar [
 
 	calendar := aCalendar
+]
+
+{ #category : 'charts' }
+PannShellfishPopulation >> chartDensity [
+	"How does my density change?"
+
+	<chart>
+	^ CMChart new
+		  title: 'Évolution de la densité de la population';
+		  lineX: #currentTimeStep y: #densityOfShellfishes;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Densité (individus/m²)';
+		  hideLegend;
+		  yourself
 ]
 
 { #category : 'ecological methods  ' }
@@ -149,9 +136,17 @@ PannShellfishPopulation >> createInitialCohorts [
     ].
 ]
 
+{ #category : 'probes' }
+PannShellfishPopulation >> dayOfMonth [
+
+	<probe>
+	^ calendar currentDayOfMonth
+]
+
 { #category : 'accessing' }
 PannShellfishPopulation >> densityOfShellfishes [ 
 
+	<probe>
 	^ self numberOfShellfishes / self cell area .
 ]
 
@@ -177,7 +172,13 @@ PannShellfishPopulation >> initialCohortDensitiesForSare [
 PannShellfishPopulation >> initialize [
     super initialize.
     cohorts := OrderedCollection new.
-    densityHistory := OrderedCollection new.
+]
+
+{ #category : 'probes' }
+PannShellfishPopulation >> month [
+
+	<probe>
+	^ calendar currentMonth
 ]
 
 { #category : 'moving' }
@@ -188,16 +189,25 @@ PannShellfishPopulation >> moveTo: aCell [
 	self createInitialCohorts.
 ]
 
+{ #category : 'cohort counter ' }
+PannShellfishPopulation >> numberOfCohorts [
+
+	^ self cohorts size.
+]
+
+{ #category : 'probes' }
+PannShellfishPopulation >> numberOfFishersOnCell [
+	"The fishers who are on my cell"
+
+	<probe>
+	^ (self cell occupantsOfClass: PannFisher) size
+]
+
 { #category : 'accessing' }
 PannShellfishPopulation >> numberOfShellfishes [ 
 
+	<probe>
 	^ cohorts sum: [ : each | each numberOfShellfishes ].
-]
-
-{ #category : 'charts' }
-PannShellfishPopulation >> recordDensity [
-
-    densityHistory add: (calendar dayCounter -> self densityOfShellfishes).
 ]
 
 { #category : 'ecological methods  ' }
@@ -221,11 +231,19 @@ PannShellfishPopulation >> sare [
 	^ self cell sare.
 ]
 
+{ #category : 'probes' }
+PannShellfishPopulation >> sareName [
+	"The name of the mudflat where I live"
+
+	<probe>
+	^ self sare name
+]
+
 { #category : 'charts' }
 PannShellfishPopulation >> showCharts [
 	<action> 
 	
-	| sortedCohorts chart densityChart |
+	| sortedCohorts chart |
 
 	sortedCohorts := cohorts asSortedCollection:
 		[ :a :b | a shellfishSize < b shellfishSize ].
@@ -236,16 +254,6 @@ PannShellfishPopulation >> showCharts [
 		
 	chart build.
 	chart canvas openWithTitle: self asString.
-	
-	densityChart := self
-        buildDensityEvolutionChartX:
-            (densityHistory collect: [ :point | point key ])
-        y:
-            (densityHistory collect: [ :point | point value ]).
-
-    densityChart build.
-    densityChart canvas openWithTitle:
-        self asString , ' - Évolution de la densité'.
 ]
 
 { #category : 'step    ' }
@@ -253,5 +261,4 @@ PannShellfishPopulation >> step [
 
 	calendar isRecruitDay ifTrue: [ self recruit ].
 	self cohortDeath.
-	self recordDensity.
 ]

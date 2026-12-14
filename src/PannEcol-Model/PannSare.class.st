@@ -7,7 +7,6 @@ Class {
 		'naturalDeathRate',
 		'growthRate',
 		'maxShellfishLength',
-		'numberOfShellfishesHistory',
 		'closed',
 		'closureStartDay'
 	],
@@ -24,26 +23,18 @@ PannSare >> aspectDefault: look [
 	
 ]
 
-{ #category : 'charts ' }
-PannSare >> buildStockOverTimeChartPlotX: xCollection y: yCollection [
-	| x y chart plot |
-	
-	x := xCollection ifEmpty: [ #(0) ].
-	y := yCollection ifEmpty: [ #(0) ].
+{ #category : 'charts' }
+PannSare >> chartStock [
+	"How does my stock of shellfish change?"
 
-	chart := RSCompositeChart new.
-
-	plot := RSLinePlot new x: x y: y.
-	plot color: CMColor gold.
-	plot width: 1.5.
-	chart add: plot.
-
-	chart title: 'Évolution du stock de coquillages'.
-	chart xlabel: 'Step'.
-	chart ylabel: 'Stock (nombre de individus)'.
-
-   ^ chart
-
+	<chart>
+	^ CMChart new
+		  title: 'Évolution du stock de coquillages';
+		  lineX: #currentTimeStep y: #numberOfShellfishes;
+		  xTitle: 'Temps de simulation';
+		  yTitle: 'Stock (nombre d''individus)';
+		  hideLegend;
+		  yourself
 ]
 
 { #category : 'closure' }
@@ -87,7 +78,6 @@ PannSare >> initialize [
 	naturalDeathRate := 0.
 	growthRate := 0.
 	maxShellfishLength := 0.
-	numberOfShellfishesHistory := OrderedCollection new.
 	
 	"managment init"
 	closed := false.
@@ -138,6 +128,7 @@ PannSare >> naturalDeathRate: anObject [
 { #category : 'accessing' }
 PannSare >> numberOfShellfishes [ 
 
+	<probe>
 	^ self plots sum: [ : plot | plot numberOfShellfishes ].
 ]
 
@@ -172,23 +163,4 @@ PannSare >> recruitCapacity [
 PannSare >> recruitCapacity: anObject [
 
 	recruitCapacity := anObject
-]
-
-{ #category : 'charts ' }
-PannSare >> showCharts [
-	
-    | chart |
-
-	chart := self
-		buildStockOverTimeChartPlotX: ((1 to: numberOfShellfishesHistory size ) asArray)
-		y: (numberOfShellfishesHistory asArray).
-		
-	chart build.
-	chart canvas openWithTitle: self asString
-]
-
-{ #category : 'step     ' }
-PannSare >> step [
-
-	numberOfShellfishesHistory add: self numberOfShellfishes.
 ]

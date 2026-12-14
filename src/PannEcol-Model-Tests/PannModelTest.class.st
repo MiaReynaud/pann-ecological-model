@@ -46,6 +46,51 @@ PannModelTest >> setUp [
 ]
 
 { #category : 'tests' }
+PannModelTest >> testChartsAndPerspectivesCanBeShown [
+	"A misspelt probe or aspect raises an error only when its chart or perspective is shown"
+
+	| simulation |
+	simulation := (CMSimulation for: PannModel new)
+		              activeInitSelector: #initGameGrid;
+		              activeControlSelector: #step;
+		              randomSeed: 42;
+		              initializeSimulation;
+		              yourself.
+	simulation runStep.
+	{
+		simulation cormasModel.
+		simulation cormasModel fishers first.
+		simulation cormasModel sares first.
+		simulation cormasModel populations first } do: [ :each |
+			self deny: each class chartSelectors isEmpty.
+			each class chartSelectors do: [ :selector |
+					self deny:
+						((each perform: selector) seriesDataOf: each in: simulation)
+							isEmpty ] ].
+	self deny: simulation cormasModel perspectiveSelectors isEmpty.
+	simulation cormasModel perspectiveSelectors do: [ :selector |
+		simulation cormasModel perspectiveNamed: selector ]
+]
+
+{ #category : 'tests' }
+PannModelTest >> testEveryInitRecordsTheProbesOfTheModel [
+
+	PannModel availableInitSelectors do: [ :init |
+			| simulation |
+			simulation := (CMSimulation for: PannModel new)
+				              activeInitSelector: init;
+				              activeControlSelector: #step;
+				              randomSeed: 42;
+				              initializeSimulation;
+				              yourself.
+			simulation runStep.
+			self
+				assert:
+				(simulation modelData columnNames includes: #numberOfFishers)
+				description: init ]
+]
+
+{ #category : 'tests' }
 PannModelTest >> testFisherAddedDuringARunCanWorkAndFish [
 
 	| before newFisher |
@@ -73,6 +118,24 @@ PannModelTest >> testNewFishersArriveOnTheFirstOfJanuaryAndWork [
 	self deny: newFishers isEmpty.
 	self assert:
 		(newFishers allSatisfy: [ :each | each dailyEarnings > 0 ])
+]
+
+{ #category : 'tests' }
+PannModelTest >> testSameSeedGivesTheSameRun [
+
+	| run |
+	run := [
+		       | simulation |
+		       simulation := (CMSimulation for: PannModel new)
+			                     activeInitSelector: #initGameGrid;
+			                     activeControlSelector: #step;
+			                     randomSeed: 42;
+			                     initializeSimulation;
+			                     yourself.
+		       20 timesRepeat: [ simulation runStep ].
+		       simulation cormasModel sares collect: [ :each |
+			       each numberOfShellfishes ] ].
+	self assert: run value equals: run value
 ]
 
 { #category : 'tests' }
